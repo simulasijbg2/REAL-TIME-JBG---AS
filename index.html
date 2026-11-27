@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Real Time Per Area Spv - Cabang Jombang</title>
+  <!-- Library SheetJS untuk membaca & membuat file Excel (.xlsx / .xls) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --header-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge-rt {
+      background: #facc15;
+      color: #000;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+
+    .nav-tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Sembunyikan tombol / tab Master Target & Thn Lalu */
+    .hidden-master-tab { display: none !important; }
+
+    /* Container & Layout */
+    .container {
+      width: 100%;
+      max-width: 1440px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      flex: 1;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #1e293b;
+      margin: 0 0 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    button, .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover, .file-label:hover { background: #e2e8f0; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-success:hover { background: #166534; }
+    .btn-danger { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-mini {
+      padding: 2px 7px;
+      font-size: 10px;
+      border-radius: 4px;
+      line-height: 1.3;
+    }
+
+    /* Sembunyikan tombol upload master target & history */
+    .hidden-upload-master { display: none !important; }
+
+    textarea, input[type="text"], input[type="date"], input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea.mono {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      resize: vertical;
+    }
+
+    .status-bar {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: var(--muted);
+    }
+    .status-bar.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .status-bar.warn { background: #fef9c3; color: #854d0e; border-color: #fef08a; }
+
+    .info-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .form-group { margin-bottom: 10px; }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .label-row label { margin-bottom: 0; }
+
+    .checkbox-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .checkbox-list label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f8fafc;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+    }
+
+    /* Preview Canvas Container */
+    .canvas-wrapper {
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      text-align: center;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Master Table */
+    .master-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .saved-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .date-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #1e293b;
+      cursor: pointer;
+      border: none;
+    }
+    .date-chip.active { background: var(--primary); color: #fff; }
+
+    table.master-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.master-table th, table.master-table td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 5px;
+      text-align: left;
+    }
+    table.master-table th {
+      background: #fef08a;
+      font-weight: 800;
+      text-align: center;
+      font-size: 11px;
+    }
+    table.master-table input {
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+    table.master-table input.num-input {
+      text-align: right;
+      font-family: Consolas, monospace;
+      min-width: 86px;
+    }
+    .tfoot-row td {
+      background: #fef08a;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="badge-rt">RT</div>
+      <div>
+        <h1>Laporan Real Time</h1>
+        <p>Resume Area Spv (AS) Cabang Jombang</p>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-laporan', this)">1. Input &amp; Hasil Laporan</button>
+      <button class="tab-btn hidden-master-tab" onclick="switchTab('tab-master', this)">2. Master Target &amp; History (Excel)</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: LAPORAN -->
+    <section id="tab-laporan" class="tab-panel active">
+      <div class="grid-main">
+        <!-- KOLOM KIRI: INPUT -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>1. Input Data Sales</span>
+            </div>
+            <div class="btn-group">
+              <label class="file-label">
+                Upload .TXT
+                <input type="file" id="fileInput" accept=".txt,text/plain" style="display:none" />
+              </label>
+              <button type="button" class="btn-primary" onclick="processAll()">Proses Data</button>
+            </div>
+            <textarea id="rawInput" class="mono" rows="11" placeholder="Paste hasil teks dari posrtreg05bot di sini atau upload file .txt..."></textarea>
+            <div id="parseStatus" class="status-bar">Menunggu input data...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>2. Tanggal Laporan</span>
+              <label style="font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="autoSyncDateFromText" checked onchange="onReportDateChange()" />
+                Ikuti Tanggal di Teks
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Tanggal Laporan</label>
+                <input type="date" id="reportDate" onchange="onReportDateChange()" oninput="onReportDateChange()" />
+              </div>
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="reportTime">Jam Laporan</label>
+                  <button type="button" class="btn-mini" onclick="setCurrentTime()">Jam Sekarang</button>
+                </div>
+                <input type="text" id="reportTime" value="" placeholder="HH:MM" oninput="processAll()" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal History Tahun Lalu</label>
+                <input type="text" id="lastYearLabel" readonly style="background:#f8fafc;" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal History Bulan Lalu</label>
+                <input type="text" id="lastMonthLabel" readonly style="background:#f8fafc;" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nama Cabang</label>
+                <input type="text" id="branchName" value="CAB JOMBANG" oninput="processAll()" />
+              </div>
+              <div class="form-group">
+                <label>Tampilan Kolom History</label>
+                <div class="checkbox-list" style="gap:6px;">
+                  <label><input type="checkbox" id="showLastYearCol" checked onchange="processAll()"> Thn Lalu</label>
+                  <label><input type="checkbox" id="showLastMonthCol" onchange="processAll()"> Bln Lalu</label>
+                </div>
+              </div>
+            </div>
+
+                        <div class="form-group">
+              <label>Kelompok / Filter Per AM</label>
+              <select id="amFilterSelect" onchange="processAll()">
+                <option value="ALL" selected>Semua AM (Tampilkan Semua AS)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Mode Perhitungan SPD dari .TXT (AS Sama Antar AM/Cabang)</label>
+              <select id="spdCalcMode" onchange="processAll()">
+                <option value="avg_branch" selected>Average Antar Cabang (Tiap cabang dijumlah per kategori, lalu dirata-rata)</option>
+                <option value="avg_all_rows">Average Semua Baris Terpilih (Rata-rata langsung seluruh baris AS yang muncul)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Kategori Produk</label>
+              <div class="checkbox-list">
+                <label><input type="checkbox" class="cat-check" value="Dry" checked onchange="processAll()"> Dry</label>
+                <label><input type="checkbox" class="cat-check" value="Produk Khusus" onchange="processAll()"> Khusus (Prodsus)</label>
+                <label><input type="checkbox" class="cat-check" value="Klik Dry" onchange="processAll()"> Klik Dry</label>
+                <label><input type="checkbox" class="cat-check" value="Klik Food" onchange="processAll()"> Klik Food</label>
+                <label><input type="checkbox" class="cat-check" value="Apka" onchange="processAll()"> Apka</label>
+              </div>
+            </div>
+
+            <div id="masterSyncNotice" class="status-bar" style="display:none;">
+              Memeriksa Data...
+            </div>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: OUTPUT GAMBAR & TEKS WA -->
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Preview Gambar Laporan</span>
+              <div class="btn-group" style="margin:0;">
+                <button type="button" onclick="copyCanvasImage()">Salin Gambar</button>
+                <button type="button" class="btn-primary" onclick="downloadCanvasPNG()">Download JPG</button>
+              </div>
+            </div>
+            <div id="copyFeedback" class="status-bar" style="margin-top:0;margin-bottom:10px;display:none;"></div>
+            <div class="canvas-wrapper">
+              <canvas id="reportCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Ketikan Ringkasan</span>
+              <button type="button" class="btn-success" onclick="copyWAText()">Salin Teks</button>
+            </div>
+            <textarea id="waOutput" class="mono" rows="16" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MASTER TARGET & HISTORY (EXCEL .XLSX) -->
+    <section id="tab-master" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Master Target &amp; History Per Kategori (.XLSX / .XLS / .CSV)</span>
+          <div class="btn-group" style="margin:0;">
+            <button type="button" onclick="downloadTemplateExcel()">Download Template Excel (.XLSX)</button>
+            <label class="file-label btn-success hidden-upload-master" style="color:#fff;">
+              Upload Master Excel (.XLSX)
+              <input type="file" id="masterFileInput" accept=".xlsx,.xls,.csv,.json" style="display:none" onchange="handleMasterFileUpload(event)" />
+            </label>
+            <button type="button" onclick="exportMasterExcel()">Export / Backup Excel (.XLSX)</button>
+            <button type="button" class="btn-primary" onclick="loadRemoteMasterFile(true)">Muat Ulang Server (master_as.xlsx)</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong>Format Kolom Excel (<code>master_as.xlsx</code>):</strong>
+          <code>tanggal</code> | <code>tgl_thn_lalu</code> | <code>tgl_bln_lalu</code> | <code>kode_am</code> | <code>nama_am</code> |
+          <code>thn_lalu_dry</code>, <code>thn_lalu_khusus</code>, <code>thn_lalu_klik_dry</code>, <code>thn_lalu_klik_food</code>, <code>thn_lalu_apka</code> |
+          <code>bln_lalu_dry</code>, <code>bln_lalu_khusus</code>, <code>bln_lalu_klik_dry</code>, <code>bln_lalu_klik_food</code>, <code>bln_lalu_apka</code> |
+          <code>target_dry</code>, <code>target_khusus</code>, <code>target_klik_dry</code>, <code>target_klik_food</code>, <code>target_apka</code>.
+        </div>
+
+        <div id="masterUploadStatus" class="status-bar" style="margin-bottom:14px;">
+          Memeriksa file master terpusat (master_as.xlsx)...
+        </div>
+
+        <div class="master-controls">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Tanggal Master Aktif</label>
+            <div style="display:flex;gap:6px;">
+              <button type="button" onclick="shiftMasterDate(-1)">&lt; H-1</button>
+              <input type="date" id="masterDatePicker" onchange="syncMasterToDate(this.value, true)" style="width:155px;" />
+              <button type="button" onclick="shiftMasterDate(1)">H+1 &gt;</button>
+            </div>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Tanggal History Thn Lalu (Master)</label>
+            <input type="date" id="masterLastYearDate" onchange="onMasterHistoryDatesEdit()" style="width:155px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Tanggal History Bln Lalu (Master)</label>
+            <input type="date" id="masterLastMonthDate" onchange="onMasterHistoryDatesEdit()" style="width:155px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Salin Dari Tanggal Lain</label>
+            <div style="display:flex;gap:6px;">
+              <select id="copyFromDateSelect" style="width:140px;"></select>
+              <button type="button" onclick="copyFromAnotherDate()">Salin</button>
+            </div>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button type="button" onclick="addMasterRow()">+ Tambah AS</button>
+            <button type="button" class="btn-primary" onclick="saveCurrentMaster()">Simpan Perubahan</button>
+          </div>
+        </div>
+
+        <div class="saved-dates" id="savedDatesList"></div>
+
+        <div style="overflow-x:auto;">
+          <table class="master-table">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:38px;">NO</th>
+                <th rowspan="2" style="width:76px;">KODE</th>
+                <th rowspan="2" style="min-width:165px;">NAMA LENGKAP AS</th>
+                <th colspan="5">THN LALU PER KATEGORI</th>
+                <th colspan="5">BLN LALU PER KATEGORI</th>
+                <th colspan="5">TARGET PER KATEGORI</th>
+                <th rowspan="2" style="width:45px;">AKSI</th>
+              </tr>
+              <tr>
+                <th>DRY</th>
+                <th>KHUSUS</th>
+                <th>KLIK DRY</th>
+                <th>KLIK FOOD</th>
+                <th>APKA</th>
+                <th>DRY</th>
+                <th>KHUSUS</th>
+                <th>KLIK DRY</th>
+                <th>KLIK FOOD</th>
+                <th>APKA</th>
+                <th>DRY</th>
+                <th>KHUSUS</th>
+                <th>KLIK DRY</th>
+                <th>KLIK FOOD</th>
+                <th>APKA</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody"></tbody>
+            <tfoot>
+              <tr class="tfoot-row">
+                <td colspan="3" style="text-align:center;">TOTAL / AVERAGE</td>
+                <td id="mTotLYDry">0</td>
+                <td id="mTotLYKhusus">0</td>
+                <td id="mTotLYKlikDry">0</td>
+                <td id="mTotLYKlikFood">0</td>
+                <td id="mTotLYApka">0</td>
+                <td id="mTotLMDry">0</td>
+                <td id="mTotLMKhusus">0</td>
+                <td id="mTotLMKlikDry">0</td>
+                <td id="mTotLMKlikFood">0</td>
+                <td id="mTotLMApka">0</td>
+                <td id="mTotTgtDry">0</td>
+                <td id="mTotTgtKhusus">0</td>
+                <td id="mTotTgtKlikDry">0</td>
+                <td id="mTotTgtKlikFood">0</td>
+                <td id="mTotTgtApka">0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    &copy; 2026 . Productivity Analysis Dev Jombang
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'jbg_realtime_as_master_v1';
+    let masterStore = {};
+
+    const CAT_KEY_MAP = {
+      'dry': 'dry',
+      'produk khusus': 'khusus',
+      'khusus': 'khusus',
+      'prodsus': 'khusus',
+      'klik dry': 'klikDry',
+      'klik food': 'klikFood',
+      'apka': 'apka'
+    };
+
+    const CAT_KEYS = ['dry', 'khusus', 'klikDry', 'klikFood', 'apka'];
+
+    const AS_DEFAULT_NAMES = {
+      'BAO': 'BAYU ASMORO',
+      'JSO': 'JOKO SUSILO',
+      'KRN': 'KHOIRUL ROZIKIN',
+      'MJN': 'MOH JAMALUDIN',
+      'RAO': 'RIKO APRILIAWANTO',
+      'YNA': 'YENI NURFITA',
+      'YZA': 'YOSA ZAINUL AHFIYAK AP',
+      'BSO': 'BAMBANG SETIYONO',
+      'DFO': 'DAFID SUGIANTO',
+      'DLA': 'DIMAS GIGIH ARDIANTO',
+      'HKN': 'HADI KURNIAWAN',
+      'HTH': 'HENDRA TRIHANDOYO',
+      'MRF': 'MUHAMMAD ROBIUL FUADI',
+      'AFQ': 'AROFIQ',
+      'BEW': 'BEKTI EKO WAHYUDI',
+      'CPO': 'CATUR PRAMONO',
+      'JIH': 'JANUAR ISNU HARTA',
+      'MRN': 'MIFTACHUR ROHMAN',
+      'NES': 'NANANG EKO SAPUTRA',
+      'PRO': 'PARIF RUDYANTO',
+      'ADZ': 'AAN DEDIK ZAINUL MIFAN',
+      'CKN': 'CHANDRA KURNIAWAN',
+      'MRQ': 'MIFTAKHUL ROZIK',
+      'MFI': 'MUCHAMMAD FAHROJI',
+      'SNI': 'SUNARDI',
+      'ASI': 'ACHMAD SUBECHI',
+      'APO': 'ADI PRASETYO',
+      'IAT': 'ISLAMET',
+      'MAO': 'MARWANTO',
+      'RKO': 'RIWAN KRISBIANTORO',
+      'TMN': 'TARMAN',
+      'HBP': 'HENDRA BAGUS PRANATA',
+      'HPO': 'HENDRI PURNOMO',
+      'HIN': 'HENDRI SETIAWAN',
+      'MAB': 'M ADIB BURHANI',
+      'MAM': 'MUHAMMAD ABDUL MUIS',
+      'YDI': 'YUSTIA DERMAWATI',
+      'ONI': 'ANGSONI DEWANGGA',
+      'JKT': 'DJOKO TRIANTO',
+      'ESO': 'EKO SUWARNO',
+      'EFS': 'EPPI FITRIA SURYANINGRUM',
+      'ISR': 'IWAN ISRIANDARWANTO',
+      'ASH': 'ACHMAD SHOLEH',
+      'DIA': 'DIAN PRAMANA FIRMANSYAH',
+      'EYO': 'ERIK YULIANTORO',
+      'IDO': 'INDRO PURNOMO',
+      'MHT': 'M HIDAYAT',
+      'MMA': 'M MIFTAHUL AHYAR',
+      'ASO': 'AGUS SISWANTO',
+      'AMU': 'AL MAROEF UMAR N D',
+      'CFA': 'CHOIRUL FATA',
+      'EWO': 'EKO WINARNO',
+      'YRI': 'YASINTA ROHMAWATI',
+      'ASN': 'AHMAD SIROJUDDIN',
+      'AKN': 'ARI KURNIAWAN',
+      'DHG': 'DANIEL HAMONANGAN GS.',
+      'DAF': 'DWIEK AMBARS FEBRIANTORO',
+      'MSA': 'MUHAMMAD SYAMSUL ARIF',
+      'RAW': 'RUBI ARI WIBOWO',
+      'CFI': 'CANDRA FERY AFANDI',
+      'HAI': 'HAIRUL AMRI',
+      'MAR': 'MUCH ABDUL RUKHAN',
+      'MKA': 'MUHAMMAD KHOIRUL ANAM',
+      'AHW': 'ANTON HADI WIANTO',
+      'ADS': 'ARDI SUMADI',
+      'AMA': 'ARIFIN MUSTOFA',
+      'HMO': 'HADI MARHENTO',
+      'IMN': 'IMAM MASRUKIN',
+      'RNC': 'RIFAI NUR CAHYO',
+      'JNI': 'JAINURI',
+      'SYI': 'SURYADI',
+      'AKO': 'ANAS KRISDIANTORO',
+      'ADC': 'ANDI DWI CAHYONO',
+      'FDS': 'FERI DWI SANDI',
+      'JSS': 'JULI STEFANUS',
+      'MSI': 'MITASARI',
+      'SDO': 'SUDIRO',
+      'AMN': 'ALY MUHAIMIN',
+      'FPI': 'FITRIHANA PRATIWI',
+      'RPO': 'ROCHIM PRASTYO',
+      'RMA': 'RUDY MARENDRA',
+      'YFI': 'YUYUN FATMAWATI',
+      'DAT': 'DAFIK ARAFAT'
+    };
+
+    
+    // Pemetaan (AM + INISIAL) -> Nama AS berdasarkan tabel (92 pasangan unik AM + INISIAL)
+    const AM_AS_TABLE = {
+      'AHIR SUSILO SUDARMAN': {
+        'BAO': 'BAYU ASMORO',
+        'JSO': 'JOKO SUSILO',
+        'KRN': 'KHOIRUL ROZIKIN',
+        'MJN': 'MOH JAMALUDIN',
+        'RAO': 'RIKO APRILIAWANTO',
+        'YNA': 'YENI NURFITA',
+        'YZA': 'YOSA ZAINUL AHFIYAK AP'
+      },
+      'AHMAD HARIYANTO': {
+        'BSO': 'BAMBANG SETIYONO',
+        'DFO': 'DAFID SUGIANTO',
+        'DAT': 'DAFIK ARAFAT',
+        'DLA': 'DIMAS GIGIH ARDIANTO',
+        'HKN': 'HADI KURNIAWAN',
+        'HTH': 'HENDRA TRIHANDOYO',
+        'MRF': 'MUHAMMAD ROBIUL FUADI'
+      },
+      'AHMAD SISWANDENI': {
+        'AFQ': 'AROFIQ',
+        'BEW': 'BEKTI EKO WAHYUDI',
+        'CPO': 'CATUR PRAMONO',
+        'JIH': 'JANUAR ISNU HARTA',
+        'MRN': 'MIFTACHUR ROHMAN',
+        'NES': 'NANANG EKO SAPUTRA',
+        'PRO': 'PARIF RUDYANTO'
+      },
+      'ALMAS BUDI PRASETIYO': {
+        'ADZ': 'AAN DEDIK ZAINUL MIFAN',
+        'CKN': 'CHANDRA KURNIAWAN',
+        'MRQ': 'MIFTAKHUL ROZIK',
+        'JSO': 'MOHAMAD JOKO SUPARNO',
+        'MFI': 'MUCHAMMAD FAHROJI',
+        'SNI': 'SUNARDI'
+      },
+      'ANDI MULYADI': {
+        'ASI': 'ACHMAD SUBECHI',
+        'APO': 'ADI PRASETYO',
+        'IAT': 'ISLAMET',
+        'MAO': 'MARWANTO',
+        'RKO': 'RIWAN KRISBIANTORO',
+        'TMN': 'TARMAN'
+      },
+      'HAERRUDIN': {
+        'HBP': 'HENDRA BAGUS PRANATA',
+        'HPO': 'HENDRI PURNOMO',
+        'HIN': 'HENDRI SETIAWAN',
+        'MAB': 'M ADIB BURHANI',
+        'MAM': 'MUHAMMAD ABDUL MUIS',
+        'YDI': 'YUSTIA DERMAWATI'
+      },
+      'HARYADI': {
+        'ONI': 'ANGSONI DEWANGGA',
+        'JKT': 'DJOKO TRIANTO',
+        'ESO': 'EKO SUWARNO',
+        'EFS': 'EPPI FITRIA SURYANINGRUM',
+        'ISR': 'IWAN ISRIANDARWANTO',
+        'TMN': 'TARMIJAN'
+      },
+      'MOELYADI': {
+        'ASH': 'ACHMAD SHOLEH',
+        'DIA': 'DIAN PRAMANA FIRMANSYAH',
+        'EYO': 'ERIK YULIANTORO',
+        'IDO': 'INDRO PURNOMO',
+        'MHT': 'M HIDAYAT',
+        'MMA': 'M MIFTAHUL AHYAR'
+      },
+      'RANDY ALDIYAN': {
+        'ASO': 'AGUS SISWANTO',
+        'AMU': 'AL MAROEF UMAR N D',
+        'CFA': 'CHOIRUL FATA',
+        'EWO': 'EKO WINARNO',
+        'JSO': 'JOKO SANTOSO',
+        'YRI': 'YASINTA ROHMAWATI'
+      },
+      'ROBBY SIAPUTRA NASUTION': {
+        'ASN': 'AHMAD SIROJUDDIN',
+        'AKN': 'ARI KURNIAWAN',
+        'DHG': 'DANIEL HAMONANGAN GS.',
+        'DAF': 'DWIEK AMBARS FEBRIANTORO',
+        'MSA': 'MUHAMMAD SYAMSUL ARIF',
+        'RAW': 'RUBI ARI WIBOWO'
+      },
+      'SAMHUDIN': {
+        'ASI': 'AHMAD SAHERI',
+        'AKN': 'ANGGA KURNIAWAN',
+        'CFI': 'CANDRA FERY AFANDI',
+        'HAI': 'HAIRUL AMRI',
+        'MAR': 'MUCH ABDUL RUKHAN',
+        'MKA': 'MUHAMMAD KHOIRUL ANAM'
+      },
+      'SURYA ANSELMUS': {
+        'AHW': 'ANTON HADI WIANTO',
+        'ADS': 'ARDI SUMADI',
+        'AMA': 'ARIFIN MUSTOFA',
+        'HMO': 'HADI MARHENTO',
+        'IMN': 'IMAM MASRUKIN',
+        'RNC': 'RIFAI NUR CAHYO'
+      },
+      'TITUS DITE BRAMANTYO': {
+        'ASO': 'AGUNG SUTRISNO',
+        'AMA': 'AYUB MAULANA',
+        'EWO': 'EDI WARDOYO',
+        'JNI': 'JAINURI',
+        'SYI': 'SURYADI'
+      },
+      'WIDI NURYANTO': {
+        'AKO': 'ANAS KRISDIANTORO',
+        'ADC': 'ANDI DWI CAHYONO',
+        'FDS': 'FERI DWI SANDI',
+        'JSS': 'JULI STEFANUS',
+        'MSI': 'MITASARI',
+        'SDO': 'SUDIRO'
+      },
+      'WISNU WIJAYA': {
+        'AMN': 'ALY MUHAIMIN',
+        'ESO': 'EDI SANTOSO',
+        'FPI': 'FITRIHANA PRATIWI',
+        'RPO': 'ROCHIM PRASTYO',
+        'RMA': 'RUDY MARENDRA',
+        'YFI': 'YUYUN FATMAWATI'
+      }
+    };
+
+    const VALID_AS_CODES = new Set(
+      Object.values(AM_AS_TABLE).flatMap(obj => Object.keys(obj))
+    );
+
+    const FULL_92_ROSTER = [{'amName': 'AHIR SUSILO SUDARMAN', 'code': 'BAO', 'name': 'BAYU ASMORO'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'JSO', 'name': 'JOKO SUSILO'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'KRN', 'name': 'KHOIRUL ROZIKIN'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'MJN', 'name': 'MOH JAMALUDIN'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'RAO', 'name': 'RIKO APRILIAWANTO'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'YNA', 'name': 'YENI NURFITA'}, {'amName': 'AHIR SUSILO SUDARMAN', 'code': 'YZA', 'name': 'YOSA ZAINUL AHFIYAK AP'}, {'amName': 'AHMAD HARIYANTO', 'code': 'BSO', 'name': 'BAMBANG SETIYONO'}, {'amName': 'AHMAD HARIYANTO', 'code': 'DFO', 'name': 'DAFID SUGIANTO'}, {'amName': 'AHMAD HARIYANTO', 'code': 'DAT', 'name': 'DAFIK ARAFAT'}, {'amName': 'AHMAD HARIYANTO', 'code': 'DLA', 'name': 'DIMAS GIGIH ARDIANTO'}, {'amName': 'AHMAD HARIYANTO', 'code': 'HKN', 'name': 'HADI KURNIAWAN'}, {'amName': 'AHMAD HARIYANTO', 'code': 'HTH', 'name': 'HENDRA TRIHANDOYO'}, {'amName': 'AHMAD HARIYANTO', 'code': 'MRF', 'name': 'MUHAMMAD ROBIUL FUADI'}, {'amName': 'AHMAD SISWANDENI', 'code': 'AFQ', 'name': 'AROFIQ'}, {'amName': 'AHMAD SISWANDENI', 'code': 'BEW', 'name': 'BEKTI EKO WAHYUDI'}, {'amName': 'AHMAD SISWANDENI', 'code': 'CPO', 'name': 'CATUR PRAMONO'}, {'amName': 'AHMAD SISWANDENI', 'code': 'JIH', 'name': 'JANUAR ISNU HARTA'}, {'amName': 'AHMAD SISWANDENI', 'code': 'MRN', 'name': 'MIFTACHUR ROHMAN'}, {'amName': 'AHMAD SISWANDENI', 'code': 'NES', 'name': 'NANANG EKO SAPUTRA'}, {'amName': 'AHMAD SISWANDENI', 'code': 'PRO', 'name': 'PARIF RUDYANTO'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'ADZ', 'name': 'AAN DEDIK ZAINUL MIFAN'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'CKN', 'name': 'CHANDRA KURNIAWAN'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'MRQ', 'name': 'MIFTAKHUL ROZIK'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'JSO', 'name': 'MOHAMAD JOKO SUPARNO'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'MFI', 'name': 'MUCHAMMAD FAHROJI'}, {'amName': 'ALMAS BUDI PRASETIYO', 'code': 'SNI', 'name': 'SUNARDI'}, {'amName': 'ANDI MULYADI', 'code': 'ASI', 'name': 'ACHMAD SUBECHI'}, {'amName': 'ANDI MULYADI', 'code': 'APO', 'name': 'ADI PRASETYO'}, {'amName': 'ANDI MULYADI', 'code': 'IAT', 'name': 'ISLAMET'}, {'amName': 'ANDI MULYADI', 'code': 'MAO', 'name': 'MARWANTO'}, {'amName': 'ANDI MULYADI', 'code': 'RKO', 'name': 'RIWAN KRISBIANTORO'}, {'amName': 'ANDI MULYADI', 'code': 'TMN', 'name': 'TARMAN'}, {'amName': 'HAERRUDIN', 'code': 'HBP', 'name': 'HENDRA BAGUS PRANATA'}, {'amName': 'HAERRUDIN', 'code': 'HPO', 'name': 'HENDRI PURNOMO'}, {'amName': 'HAERRUDIN', 'code': 'HIN', 'name': 'HENDRI SETIAWAN'}, {'amName': 'HAERRUDIN', 'code': 'MAB', 'name': 'M ADIB BURHANI'}, {'amName': 'HAERRUDIN', 'code': 'MAM', 'name': 'MUHAMMAD ABDUL MUIS'}, {'amName': 'HAERRUDIN', 'code': 'YDI', 'name': 'YUSTIA DERMAWATI'}, {'amName': 'HARYADI', 'code': 'ONI', 'name': 'ANGSONI DEWANGGA'}, {'amName': 'HARYADI', 'code': 'JKT', 'name': 'DJOKO TRIANTO'}, {'amName': 'HARYADI', 'code': 'ESO', 'name': 'EKO SUWARNO'}, {'amName': 'HARYADI', 'code': 'EFS', 'name': 'EPPI FITRIA SURYANINGRUM'}, {'amName': 'HARYADI', 'code': 'ISR', 'name': 'IWAN ISRIANDARWANTO'}, {'amName': 'HARYADI', 'code': 'TMN', 'name': 'TARMIJAN'}, {'amName': 'MOELYADI', 'code': 'ASH', 'name': 'ACHMAD SHOLEH'}, {'amName': 'MOELYADI', 'code': 'DIA', 'name': 'DIAN PRAMANA FIRMANSYAH'}, {'amName': 'MOELYADI', 'code': 'EYO', 'name': 'ERIK YULIANTORO'}, {'amName': 'MOELYADI', 'code': 'IDO', 'name': 'INDRO PURNOMO'}, {'amName': 'MOELYADI', 'code': 'MHT', 'name': 'M HIDAYAT'}, {'amName': 'MOELYADI', 'code': 'MMA', 'name': 'M MIFTAHUL AHYAR'}, {'amName': 'RANDY ALDIYAN', 'code': 'ASO', 'name': 'AGUS SISWANTO'}, {'amName': 'RANDY ALDIYAN', 'code': 'AMU', 'name': 'AL MAROEF UMAR N D'}, {'amName': 'RANDY ALDIYAN', 'code': 'CFA', 'name': 'CHOIRUL FATA'}, {'amName': 'RANDY ALDIYAN', 'code': 'EWO', 'name': 'EKO WINARNO'}, {'amName': 'RANDY ALDIYAN', 'code': 'JSO', 'name': 'JOKO SANTOSO'}, {'amName': 'RANDY ALDIYAN', 'code': 'YRI', 'name': 'YASINTA ROHMAWATI'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'ASN', 'name': 'AHMAD SIROJUDDIN'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'AKN', 'name': 'ARI KURNIAWAN'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'DHG', 'name': 'DANIEL HAMONANGAN GS.'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'DAF', 'name': 'DWIEK AMBARS FEBRIANTORO'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'MSA', 'name': 'MUHAMMAD SYAMSUL ARIF'}, {'amName': 'ROBBY SIAPUTRA NASUTION', 'code': 'RAW', 'name': 'RUBI ARI WIBOWO'}, {'amName': 'SAMHUDIN', 'code': 'ASI', 'name': 'AHMAD SAHERI'}, {'amName': 'SAMHUDIN', 'code': 'AKN', 'name': 'ANGGA KURNIAWAN'}, {'amName': 'SAMHUDIN', 'code': 'CFI', 'name': 'CANDRA FERY AFANDI'}, {'amName': 'SAMHUDIN', 'code': 'HAI', 'name': 'HAIRUL AMRI'}, {'amName': 'SAMHUDIN', 'code': 'MAR', 'name': 'MUCH ABDUL RUKHAN'}, {'amName': 'SAMHUDIN', 'code': 'MKA', 'name': 'MUHAMMAD KHOIRUL ANAM'}, {'amName': 'SURYA ANSELMUS', 'code': 'AHW', 'name': 'ANTON HADI WIANTO'}, {'amName': 'SURYA ANSELMUS', 'code': 'ADS', 'name': 'ARDI SUMADI'}, {'amName': 'SURYA ANSELMUS', 'code': 'AMA', 'name': 'ARIFIN MUSTOFA'}, {'amName': 'SURYA ANSELMUS', 'code': 'HMO', 'name': 'HADI MARHENTO'}, {'amName': 'SURYA ANSELMUS', 'code': 'IMN', 'name': 'IMAM MASRUKIN'}, {'amName': 'SURYA ANSELMUS', 'code': 'RNC', 'name': 'RIFAI NUR CAHYO'}, {'amName': 'TITUS DITE BRAMANTYO', 'code': 'ASO', 'name': 'AGUNG SUTRISNO'}, {'amName': 'TITUS DITE BRAMANTYO', 'code': 'AMA', 'name': 'AYUB MAULANA'}, {'amName': 'TITUS DITE BRAMANTYO', 'code': 'EWO', 'name': 'EDI WARDOYO'}, {'amName': 'TITUS DITE BRAMANTYO', 'code': 'JNI', 'name': 'JAINURI'}, {'amName': 'TITUS DITE BRAMANTYO', 'code': 'SYI', 'name': 'SURYADI'}, {'amName': 'WIDI NURYANTO', 'code': 'AKO', 'name': 'ANAS KRISDIANTORO'}, {'amName': 'WIDI NURYANTO', 'code': 'ADC', 'name': 'ANDI DWI CAHYONO'}, {'amName': 'WIDI NURYANTO', 'code': 'FDS', 'name': 'FERI DWI SANDI'}, {'amName': 'WIDI NURYANTO', 'code': 'JSS', 'name': 'JULI STEFANUS'}, {'amName': 'WIDI NURYANTO', 'code': 'MSI', 'name': 'MITASARI'}, {'amName': 'WIDI NURYANTO', 'code': 'SDO', 'name': 'SUDIRO'}, {'amName': 'WISNU WIJAYA', 'code': 'AMN', 'name': 'ALY MUHAIMIN'}, {'amName': 'WISNU WIJAYA', 'code': 'ESO', 'name': 'EDI SANTOSO'}, {'amName': 'WISNU WIJAYA', 'code': 'FPI', 'name': 'FITRIHANA PRATIWI'}, {'amName': 'WISNU WIJAYA', 'code': 'RPO', 'name': 'ROCHIM PRASTYO'}, {'amName': 'WISNU WIJAYA', 'code': 'RMA', 'name': 'RUDY MARENDRA'}, {'amName': 'WISNU WIJAYA', 'code': 'YFI', 'name': 'YUYUN FATMAWATI'}];
+
+    function getAllMasterAsRoster() {
+      return FULL_92_ROSTER.map((item, idx) => ({
+        ...item,
+        rosterId: `${item.amName}__${item.code}__${idx + 1}`,
+        pairKey: `${item.amName}__${item.code}`
+      }));
+    }
+
+    function extractCleanAmName(rawAm) {
+      let s = String(rawAm || '').trim().toUpperCase();
+      if (!s || s === 'DEFAULT_AM') return 'DEFAULT_AM';
+      // Hilangkan kombinasi -NIK-MWT (misal: "AHIR SUSILO SUDARMAN-2011018711-MWT" atau "-2011018711-MWT2")
+      s = s.replace(/-\d+-[A-Z0-9]+$/i, '').replace(/-\d+$/i, '').split('-')[0].trim();
+      return s === 'HAR YADI' ? 'HARYADI' : s;
+    }
+
+    function resolveAsNameByAm(amName, code, rawName) {
+      const cleanRaw = String(rawName || '').trim();
+      const upperCode = String(code || '').trim().toUpperCase();
+      const cleanAm = extractCleanAmName(amName);
+      if (AM_AS_TABLE[cleanAm] && AM_AS_TABLE[cleanAm][upperCode]) {
+        return AM_AS_TABLE[cleanAm][upperCode];
+      }
+      if (cleanRaw && cleanRaw.toUpperCase() !== upperCode) return cleanRaw;
+      return AS_DEFAULT_NAMES[upperCode] || cleanRaw || upperCode;
+    }
+
+    function resolveAsName(code, rawName) {
+      const cleanRaw = String(rawName || '').trim();
+      const upperCode = String(code || '').trim().toUpperCase();
+      if (cleanRaw && cleanRaw.toUpperCase() !== upperCode) return cleanRaw;
+      return AS_DEFAULT_NAMES[upperCode] || cleanRaw || upperCode;
+    }
+
+    function emptyCatObj(dryFallback = 0) {
+      return {
+        dry: parseLooseNumber(dryFallback),
+        khusus: 0,
+        klikDry: 0,
+        klikFood: 0,
+        apka: 0
+      };
+    }
+
+    function getTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentTimeHHMM() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function setCurrentTime() {
+      document.getElementById('reportTime').value = getCurrentTimeHHMM();
+      processAll();
+    }
+
+    function initStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          masterStore = JSON.parse(raw);
+        }
+      } catch (e) {
+        masterStore = {};
+      }
+      if (!masterStore || typeof masterStore !== 'object') {
+        masterStore = {};
+      }
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(masterStore));
+      } catch (e) {
+        console.warn('LocalStorage penuh atau diblokir:', e);
+      }
+    }
+
+    function formatHeaderDate(isoDate) {
+      const norm = normalizeIsoDate(isoDate);
+      if (!norm) return '';
+      const parts = norm.split('-');
+      if (parts.length !== 3) return '';
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      if (!months[m - 1] || isNaN(d) || isNaN(y)) return '';
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function defaultLastYearIso(isoDate) {
+      const norm = normalizeIsoDate(isoDate);
+      if (!norm) return '';
+      const parts = norm.split('-');
+      const y = parseInt(parts[0], 10) - 1;
+      const m = parseInt(parts[1], 10);
+      let d = parseInt(parts[2], 10);
+      const maxDays = new Date(y, m, 0).getDate();
+      if (d > maxDays) d = maxDays;
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function defaultLastMonthIso(isoDate) {
+      const norm = normalizeIsoDate(isoDate);
+      if (!norm) return '';
+      const parts = norm.split('-');
+      let y = parseInt(parts[0], 10);
+      let m = parseInt(parts[1], 10) - 1;
+      let d = parseInt(parts[2], 10);
+      if (m < 1) {
+        m = 12;
+        y -= 1;
+      }
+      const maxDaysInPrevMonth = new Date(y, m, 0).getDate();
+      if (d > maxDaysInPrevMonth) d = maxDaysInPrevMonth;
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function formatLastYearFullDate(isoDate, masterLastYearIso = '') {
+      const targetIso = normalizeIsoDate(masterLastYearIso) || defaultLastYearIso(isoDate);
+      return formatHeaderDate(targetIso);
+    }
+
+    function formatLastMonthFullDate(isoDate, masterLastMonthIso = '') {
+      const targetIso = normalizeIsoDate(masterLastMonthIso) || defaultLastMonthIso(isoDate);
+      return formatHeaderDate(targetIso);
+    }
+
+    function excelSerialToIso(serial) {
+      if (typeof serial !== 'number' || !isFinite(serial) || serial < 20000) return '';
+      const utcDays = Math.floor(serial - 25569);
+      const utcValue = utcDays * 86400 * 1000;
+      const dt = new Date(utcValue);
+      if (isNaN(dt.getTime())) return '';
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function normalizeIsoDate(rawDate) {
+      if (rawDate === null || rawDate === undefined || rawDate === '') return '';
+
+      if (typeof rawDate === 'number') {
+        return excelSerialToIso(rawDate);
+      }
+
+      if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+        const y = rawDate.getFullYear();
+        const m = String(rawDate.getMonth() + 1).padStart(2, '0');
+        const d = String(rawDate.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      const s = String(rawDate).trim();
+      if (!s) return '';
+
+      if (/^\d{5}$/.test(s)) {
+        return excelSerialToIso(parseInt(s, 10));
+      }
+
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        const [y, m, d] = s.split('-');
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+
+      const slashOrDash = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (slashOrDash) {
+        const p1 = parseInt(slashOrDash[1], 10);
+        const p2 = parseInt(slashOrDash[2], 10);
+        let yearStr = slashOrDash[3];
+
+        if (yearStr.length === 2) {
+          const yy = parseInt(yearStr, 10);
+          yearStr = (yy >= 70 ? '19' : '20') + yearStr.padStart(2, '0');
+        }
+
+        let dd = p1;
+        let mm = p2;
+        if (p1 <= 12 && p2 > 12) {
+          mm = p1;
+          dd = p2;
+        }
+
+        return `${yearStr}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+      }
+
+      const monthMap = {
+        jan: '01', feb: '02', mar: '03', apr: '04', mei: '05', may: '05',
+        jun: '06', jul: '07', agu: '08', aug: '08', sep: '09',
+        okt: '10', oct: '10', nov: '11', des: '12', dec: '12'
+      };
+
+      const textMonth = s.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,9})[\s\-]+(\d{2,4})$/);
+      if (textMonth) {
+        const dd = textMonth[1].padStart(2, '0');
+        const mm = monthMap[textMonth[2].slice(0, 3).toLowerCase()];
+        let yearStr = textMonth[3];
+
+        if (yearStr.length === 2) {
+          const yy = parseInt(yearStr, 10);
+          yearStr = (yy >= 70 ? '19' : '20') + yearStr.padStart(2, '0');
+        }
+
+        if (mm) {
+          return `${yearStr}-${mm}-${dd}`;
+        }
+      }
+
+      return '';
+    }
+
+    function parseRowsMatrixToStore(matrixRows, fallbackDate) {
+      if (!matrixRows || matrixRows.length === 0) return {};
+
+      const firstCells = matrixRows[0].map(h =>
+        String(h || '')
+          .toLowerCase()
+          .replace(/[\r\n]+/g, '_')
+          .replace(/\s+/g, '_')
+          .replace(/[^a-z0-9_]/g, '')
+      );
+
+      const hasHeader = firstCells.some(h => [
+        'tanggal', 'date', 'tgl', 'tgl_thn_lalu', 'tgl_bln_lalu', 'kode_am', 'kode', 'am',
+        'nama_am', 'nama', 'thn_lalu', 'thn_lalu_dry', 'bln_lalu', 'bln_lalu_dry',
+        'target', 'target_dry', 'target_khusus', 'target_prodsus'
+      ].includes(h));
+
+      const findCol = (names, fallbackIdx) => {
+        if (!hasHeader) return fallbackIdx;
+        return firstCells.findIndex(h => names.includes(h));
+      };
+
+      const idxDate = findCol(['tanggal', 'date', 'tgl'], 0);
+      const idxRefLY = findCol(['tgl_thn_lalu', 'tanggal_thn_lalu', 'tgl_tahun_lalu', 'tanggal_tahun_lalu', 'ref_thn_lalu'], -1);
+      const idxRefLM = findCol(['tgl_bln_lalu', 'tanggal_bln_lalu', 'tgl_bulan_lalu', 'tanggal_bulan_lalu', 'ref_bln_lalu'], -1);
+      const idxCode = findCol(['kode_am', 'kode', 'am'], 1);
+      const idxName = findCol(['nama_am', 'nama'], 2);
+
+      const idxLYDry = findCol(['thn_lalu_dry', 'thnlaludry', 'thn_lalu', 'thnlalu', 'histori_thn_lalu', 'last_year'], 3);
+      const idxLYKhusus = findCol(['thn_lalu_khusus', 'thnlalukhusus', 'thn_lalu_prodsus', 'thnlaluprodsus'], -1);
+      const idxLYKlikDry = findCol(['thn_lalu_klik_dry', 'thnlaluklikdry'], -1);
+      const idxLYKlikFood = findCol(['thn_lalu_klik_food', 'thnlaluklikfood'], -1);
+      const idxLYApka = findCol(['thn_lalu_apka', 'thnlaluapka'], -1);
+
+      const idxLMDry = findCol(['bln_lalu_dry', 'blnlaludry', 'bln_lalu', 'blnlalu', 'bulan_lalu', 'last_month'], -1);
+      const idxLMKhusus = findCol(['bln_lalu_khusus', 'blnlalukhusus', 'bln_lalu_prodsus', 'blnlaluprodsus'], -1);
+      const idxLMKlikDry = findCol(['bln_lalu_klik_dry', 'blnlaluklikdry'], -1);
+      const idxLMKlikFood = findCol(['bln_lalu_klik_food', 'blnlaluklikfood'], -1);
+      const idxLMApka = findCol(['bln_lalu_apka', 'blnlaluapka'], -1);
+
+      const idxTgtDry = findCol(['target_dry', 'tgtdry', 'target', 'tgt'], idxLMDry >= 0 ? 5 : 4);
+      const idxTgtKhusus = findCol(['target_khusus', 'tgtkhusus', 'target_prodsus', 'tgtprodsus', 'prodsus', 'khusus'], -1);
+      const idxTgtKlikDry = findCol(['target_klik_dry', 'tgtklikdry', 'klik_dry'], -1);
+      const idxTgtKlikFood = findCol(['target_klik_food', 'tgtklikfood', 'klik_food'], -1);
+      const idxTgtApka = findCol(['target_apka', 'tgtapka', 'apka'], -1);
+
+      const startIdx = hasHeader ? 1 : 0;
+      const finalByDate = {};
+
+      for (let i = startIdx; i < matrixRows.length; i++) {
+        const cols = matrixRows[i];
+        if (!cols || cols.length === 0) continue;
+
+        const rawDate = idxDate >= 0 ? cols[idxDate] : '';
+        const isoDate = normalizeIsoDate(rawDate) || normalizeIsoDate(fallbackDate) || getTodayIso();
+        const refLY = normalizeIsoDate(idxRefLY >= 0 ? cols[idxRefLY] : '') || defaultLastYearIso(isoDate);
+        const refLM = normalizeIsoDate(idxRefLM >= 0 ? cols[idxRefLM] : '') || defaultLastMonthIso(isoDate);
+
+        const code = String(idxCode >= 0 ? (cols[idxCode] || '') : '').trim().toUpperCase();
+        const name = String(idxName >= 0 ? (cols[idxName] || '') : '').trim() || code;
+        if (!code && !name) continue;
+
+        const lastYears = {
+          dry: parseLooseNumber(idxLYDry >= 0 ? cols[idxLYDry] : 0),
+          khusus: parseLooseNumber(idxLYKhusus >= 0 ? cols[idxLYKhusus] : 0),
+          klikDry: parseLooseNumber(idxLYKlikDry >= 0 ? cols[idxLYKlikDry] : 0),
+          klikFood: parseLooseNumber(idxLYKlikFood >= 0 ? cols[idxLYKlikFood] : 0),
+          apka: parseLooseNumber(idxLYApka >= 0 ? cols[idxLYApka] : 0)
+        };
+
+        const lastMonths = {
+          dry: parseLooseNumber(idxLMDry >= 0 ? cols[idxLMDry] : 0),
+          khusus: parseLooseNumber(idxLMKhusus >= 0 ? cols[idxLMKhusus] : 0),
+          klikDry: parseLooseNumber(idxLMKlikDry >= 0 ? cols[idxLMKlikDry] : 0),
+          klikFood: parseLooseNumber(idxLMKlikFood >= 0 ? cols[idxLMKlikFood] : 0),
+          apka: parseLooseNumber(idxLMApka >= 0 ? cols[idxLMApka] : 0)
+        };
+
+        const targets = {
+          dry: parseLooseNumber(idxTgtDry >= 0 ? cols[idxTgtDry] : 0),
+          khusus: parseLooseNumber(idxTgtKhusus >= 0 ? cols[idxTgtKhusus] : 0),
+          klikDry: parseLooseNumber(idxTgtKlikDry >= 0 ? cols[idxTgtKlikDry] : 0),
+          klikFood: parseLooseNumber(idxTgtKlikFood >= 0 ? cols[idxTgtKlikFood] : 0),
+          apka: parseLooseNumber(idxTgtApka >= 0 ? cols[idxTgtApka] : 0)
+        };
+
+        if (!finalByDate[isoDate]) {
+          finalByDate[isoDate] = {
+            lastYearDate: refLY,
+            lastMonthDate: refLM,
+            rows: [],
+            customTotal: null
+          };
+        } else {
+          if (idxRefLY >= 0 && normalizeIsoDate(cols[idxRefLY])) {
+            finalByDate[isoDate].lastYearDate = normalizeIsoDate(cols[idxRefLY]);
+          }
+          if (idxRefLM >= 0 && normalizeIsoDate(cols[idxRefLM])) {
+            finalByDate[isoDate].lastMonthDate = normalizeIsoDate(cols[idxRefLM]);
+          }
+        }
+
+        if (code === 'TOTAL' || name.toUpperCase() === 'TOTAL') {
+          finalByDate[isoDate].customTotal = {
+            code: 'TOTAL',
+            name: 'TOTAL',
+            lastYears,
+            lastMonths,
+            targets
+          };
+          continue;
+        }
+
+        const rowKey = code || name.toUpperCase();
+        const existingRowIdx = finalByDate[isoDate].rows.findIndex(
+          r => (r.code || r.name.toUpperCase()) === rowKey
+        );
+
+        const rowObj = {
+          code,
+          name,
+          lastYears,
+          lastMonths,
+          targets
+        };
+
+        if (existingRowIdx >= 0) {
+          finalByDate[isoDate].rows[existingRowIdx] = rowObj;
+        } else {
+          finalByDate[isoDate].rows.push(rowObj);
+        }
+      }
+
+      return finalByDate;
+    }
+
+    function parseExcelArrayBuffer(arrayBuffer, fallbackDate) {
+      const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: false });
+      const sheetName = workbook.SheetNames.find(n => n.toLowerCase() === 'master') || workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      return parseRowsMatrixToStore(matrix, fallbackDate);
+    }
+
+    function applyImportedDates(importedDates, sourceLabel) {
+      const dateKeys = Object.keys(importedDates).sort();
+      if (dateKeys.length === 0) return 0;
+      for (const dt of dateKeys) {
+        masterStore[dt] = importedDates[dt];
+      }
+      saveStore();
+
+      const currentReportDate = normalizeIsoDate(document.getElementById('reportDate').value) || getTodayIso();
+      syncMasterToDate(currentReportDate, false);
+      onReportDateChange();
+
+      const statusEl = document.getElementById('masterUploadStatus');
+      statusEl.className = 'status-bar ok';
+      statusEl.textContent = `Berhasil memuat "${sourceLabel}" (${dateKeys.length} tanggal). Master langsung terhubung ke input hasil laporan!`;
+      return dateKeys.length;
+    }
+
+    function handleMasterFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const activeDate = normalizeIsoDate(document.getElementById('reportDate').value || document.getElementById('masterDatePicker').value || getTodayIso());
+      const statusEl = document.getElementById('masterUploadStatus');
+      const fileNameLower = file.name.toLowerCase();
+
+      if (fileNameLower.endsWith('.xlsx') || fileNameLower.endsWith('.xls')) {
+        if (typeof XLSX === 'undefined') {
+          statusEl.className = 'status-bar warn';
+          statusEl.textContent = 'Library pembaca Excel belum termuat. Periksa koneksi internet Anda.';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const importedDates = parseExcelArrayBuffer(e.target.result, activeDate);
+            const count = applyImportedDates(importedDates, file.name);
+            if (count === 0) {
+              statusEl.className = 'status-bar warn';
+              statusEl.textContent = 'File Excel terbaca, tetapi tidak ditemukan baris data AS yang valid.';
+            }
+          } catch (err) {
+            statusEl.className = 'status-bar warn';
+            statusEl.textContent = 'Gagal membaca file Excel: ' + err.message;
+          }
+          event.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          let importedDates = {};
+          if (fileNameLower.endsWith('.json')) {
+            const parsedJson = JSON.parse(e.target.result);
+            for (const [dtKey, val] of Object.entries(parsedJson)) {
+              const iso = normalizeIsoDate(dtKey) || activeDate;
+              const rowsList = Array.isArray(val) ? val : (val.rows || []);
+              let customTotal = (!Array.isArray(val) && val.customTotal) ? normalizeMasterRow(val.customTotal) : null;
+              const refLY = (!Array.isArray(val) && normalizeIsoDate(val.lastYearDate)) || defaultLastYearIso(iso);
+              const refLM = (!Array.isArray(val) && normalizeIsoDate(val.lastMonthDate)) || defaultLastMonthIso(iso);
+              const cleanRows = [];
+              for (const r of rowsList) {
+                const normRow = normalizeMasterRow(r);
+                if (normRow.code === 'TOTAL' || normRow.name.toUpperCase() === 'TOTAL') {
+                  customTotal = normRow;
+                } else {
+                  cleanRows.push(normRow);
+                }
+              }
+              importedDates[iso] = { lastYearDate: refLY, lastMonthDate: refLM, rows: cleanRows, customTotal };
+            }
+          } else {
+            const wb = XLSX.read(e.target.result, { type: 'string' });
+            const matrix = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+            importedDates = parseRowsMatrixToStore(matrix, activeDate);
+          }
+          const count = applyImportedDates(importedDates, file.name);
+          if (count === 0) {
+            statusEl.className = 'status-bar warn';
+            statusEl.textContent = 'File terbaca, tetapi tidak ditemukan baris data AS yang valid.';
+          }
+        } catch (err) {
+          statusEl.className = 'status-bar warn';
+          statusEl.textContent = 'Gagal memproses file master: ' + err.message;
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================
+    // OTOMATIS TARIK MASTER TERPUSAT (master_as.xlsx) DARI SERVER / GITHUB
+    // =========================================================
+    async function loadRemoteMasterFile(isManualClick = false) {
+      const statusEl = document.getElementById('masterUploadStatus');
+      const activeDate = normalizeIsoDate(document.getElementById('reportDate').value) || getTodayIso();
+
+      if (window.location.protocol === 'file:') {
+        statusEl.className = 'status-bar';
+        statusEl.textContent = 'Mode file lokal PC: muat melalui server GitHub Pages agar master_as.xlsx terbaca otomatis.';
+        return;
+      }
+
+      if (isManualClick) {
+        statusEl.className = 'status-bar';
+        statusEl.textContent = 'Mengambil master_as.xlsx terbaru dari server...';
+      }
+
+      try {
+        const cacheBust = '?t=' + Date.now();
+        const res = await fetch('./master_as.xlsx' + cacheBust, { cache: 'no-store' });
+        if (res.ok && typeof XLSX !== 'undefined') {
+          const buf = await res.arrayBuffer();
+          const importedDates = parseExcelArrayBuffer(buf, activeDate);
+          const count = applyImportedDates(importedDates, 'master_as.xlsx (Server Terpusat)');
+          if (count > 0) return;
+        }
+      } catch (err) {
+        console.warn('Tidak dapat mengambil master_as.xlsx dari server:', err);
+      }
+
+      if (Object.keys(masterStore).length > 0) {
+        statusEl.className = 'status-bar ok';
+        statusEl.textContent = `Menggunakan data master tersimpan (${Object.keys(masterStore).length} tanggal).`;
+      } else {
+        statusEl.className = 'status-bar warn';
+        statusEl.textContent = 'File "master_as.xlsx" belum ditemukan di server GitHub. Pastikan file master_as.xlsx sudah di-upload ke repository.';
+      }
+    }
+
+    // =========================================================
+    // PARSER TEKS BOT (.TXT) & AVERAGE SPD PER AM
+    // =========================================================
+    function parseLooseNumber(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim();
+      if (!s || s === '-') return 0;
+
+      let isNeg = false;
+      if (/^\(.*\)$/.test(s)) {
+        isNeg = true;
+        s = s.slice(1, -1).trim();
+      }
+      if (s.startsWith('-')) {
+        isNeg = true;
+        s = s.slice(1).trim();
+      }
+
+      s = s.replace(/[^\d.,]/g, '');
+      if (!s) return 0;
+
+      const hasDot = s.includes('.');
+      const hasComma = s.includes(',');
+
+      if (hasDot && hasComma) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (hasComma) {
+        const parts = s.split(',');
+        if (parts.length > 2 || (parts[1] && parts[1].length === 3)) {
+          s = s.replace(/,/g, '');
+        } else {
+          s = s.replace(',', '.');
+        }
+      } else if (hasDot) {
+        const parts = s.split('.');
+        if (parts.length > 2 || (parts[1] && parts[1].length === 3)) {
+          s = s.replace(/\./g, '');
+        }
+      }
+
+      const num = parseFloat(s);
+      if (!isFinite(num)) return 0;
+      return isNeg ? -num : num;
+    }
+
+    function normalizeMasterRow(rawRow) {
+      const r = rawRow || {};
+      const code = String(r.code || r.kode_am || r.kode || r.am || '').trim().toUpperCase();
+      const name = resolveAsName(code, r.name || r.nama_as || r.nama_am || r.nama || code);
+
+      const lySrc = r.lastYears || r.lastYear || {};
+      const lmSrc = r.lastMonths || r.lastMonth || {};
+      const tgtSrc = r.targets || r.target || {};
+
+      const lastYears = {
+        dry: parseLooseNumber(lySrc.dry ?? r.thn_lalu_dry ?? r.thn_lalu ?? 0),
+        khusus: parseLooseNumber(lySrc.khusus ?? r.thn_lalu_khusus ?? r.thn_lalu_prodsus ?? 0),
+        klikDry: parseLooseNumber(lySrc.klikDry ?? r.thn_lalu_klik_dry ?? 0),
+        klikFood: parseLooseNumber(lySrc.klikFood ?? r.thn_lalu_klik_food ?? 0),
+        apka: parseLooseNumber(lySrc.apka ?? r.thn_lalu_apka ?? 0)
+      };
+
+      const lastMonths = {
+        dry: parseLooseNumber(lmSrc.dry ?? r.bln_lalu_dry ?? r.bln_lalu ?? 0),
+        khusus: parseLooseNumber(lmSrc.khusus ?? r.bln_lalu_khusus ?? r.bln_lalu_prodsus ?? 0),
+        klikDry: parseLooseNumber(lmSrc.klikDry ?? r.bln_lalu_klik_dry ?? 0),
+        klikFood: parseLooseNumber(lmSrc.klikFood ?? r.bln_lalu_klik_food ?? 0),
+        apka: parseLooseNumber(lmSrc.apka ?? r.bln_lalu_apka ?? 0)
+      };
+
+      const targets = {
+        dry: parseLooseNumber(tgtSrc.dry ?? r.target_dry ?? r.target ?? 0),
+        khusus: parseLooseNumber(tgtSrc.khusus ?? r.target_khusus ?? r.target_prodsus ?? 0),
+        klikDry: parseLooseNumber(tgtSrc.klikDry ?? r.target_klik_dry ?? 0),
+        klikFood: parseLooseNumber(tgtSrc.klikFood ?? r.target_klik_food ?? 0),
+        apka: parseLooseNumber(tgtSrc.apka ?? r.target_apka ?? 0)
+      };
+
+      return { code, name, lastYears, lastMonths, targets };
+    }
+
+    function getMasterEntryForDate(isoDate) {
+      const norm = normalizeIsoDate(isoDate) || getTodayIso();
+      const rawEntry = masterStore[norm];
+
+      if (!rawEntry) {
+        return {
+          found: false,
+          lastYearDate: defaultLastYearIso(norm),
+          lastMonthDate: defaultLastMonthIso(norm),
+          rows: [],
+          customTotal: null
+        };
+      }
+
+      const rowsList = Array.isArray(rawEntry) ? rawEntry : (rawEntry.rows || []);
+      const rows = rowsList
+        .map(normalizeMasterRow)
+        .filter(r => (r.code || r.name) && r.code !== 'TOTAL' && r.name.toUpperCase() !== 'TOTAL');
+      const customTotal = (!Array.isArray(rawEntry) && rawEntry.customTotal)
+        ? normalizeMasterRow(rawEntry.customTotal)
+        : null;
+
+      return {
+        found: true,
+        lastYearDate: (!Array.isArray(rawEntry) && normalizeIsoDate(rawEntry.lastYearDate)) || defaultLastYearIso(norm),
+        lastMonthDate: (!Array.isArray(rawEntry) && normalizeIsoDate(rawEntry.lastMonthDate)) || defaultLastMonthIso(norm),
+        rows,
+        customTotal
+      };
+    }
+
+    function getEffectiveCategoryKeys(selectedCats) {
+      const keys = [];
+      for (const cat of selectedCats || []) {
+        const k = CAT_KEY_MAP[String(cat || '').toLowerCase().trim()];
+        if (k && !keys.includes(k)) keys.push(k);
+      }
+      return keys;
+    }
+
+    function getEffectiveMetricsForItem(item, catKeys) {
+      const norm = normalizeMasterRow(item);
+      if (!catKeys || catKeys.length === 0) {
+        return { lastYear: 0, lastMonth: 0, target: 0 };
+      }
+      let lastYear = 0;
+      let lastMonth = 0;
+      let target = 0;
+      for (const k of catKeys) {
+        lastYear += parseLooseNumber(norm.lastYears[k] || 0);
+        lastMonth += parseLooseNumber(norm.lastMonths[k] || 0);
+        target += parseLooseNumber(norm.targets[k] || 0);
+      }
+      return { lastYear, lastMonth, target };
+    }
+
+    function extractIsoDateFromText(text) {
+      if (!text) return '';
+      const lines = String(text).split(/\r?\n/).slice(0, 15);
+      for (const line of lines) {
+        const m1 = line.match(/\b(\d{1,2}[\s\-]+[A-Za-z]{3,9}[\s\-]+\d{2,4})\b/);
+        if (m1) {
+          const iso = normalizeIsoDate(m1[1]);
+          if (iso) return iso;
+        }
+        const m2 = line.match(/\b(\d{4}-\d{1,2}-\d{1,2})\b/);
+        if (m2) {
+          const iso = normalizeIsoDate(m2[1]);
+          if (iso) return iso;
+        }
+        const m3 = line.match(/\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\b/);
+        if (m3) {
+          const iso = normalizeIsoDate(m3[1]);
+          if (iso) return iso;
+        }
+      }
+      return '';
+    }
+
+    function downloadTemplateExcel() {
+      if (typeof XLSX === 'undefined') return alert('Library SheetJS belum termuat.');
+      const rows = [
+        [
+          'tanggal', 'tgl_thn_lalu', 'tgl_bln_lalu', 'kode_am', 'nama_am',
+          'thn_lalu_dry', 'thn_lalu_khusus', 'thn_lalu_klik_dry', 'thn_lalu_klik_food', 'thn_lalu_apka',
+          'bln_lalu_dry', 'bln_lalu_khusus', 'bln_lalu_klik_dry', 'bln_lalu_klik_food', 'bln_lalu_apka',
+          'target_dry', 'target_khusus', 'target_klik_dry', 'target_klik_food', 'target_apka'
+        ],
+        [
+          '26-Nov-26', '26-Nov-25', '26-Oct-26', 'AMS', 'NAMA AM',
+          0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0
+        ]
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Master');
+      XLSX.writeFile(wb, 'template_master_as.xlsx');
+    }
+
+    function exportMasterExcel() {
+      if (typeof XLSX === 'undefined') return alert('Library SheetJS belum termuat.');
+      const headers = [
+        'tanggal', 'tgl_thn_lalu', 'tgl_bln_lalu', 'kode_am', 'nama_am',
+        'thn_lalu_dry', 'thn_lalu_khusus', 'thn_lalu_klik_dry', 'thn_lalu_klik_food', 'thn_lalu_apka',
+        'bln_lalu_dry', 'bln_lalu_khusus', 'bln_lalu_klik_dry', 'bln_lalu_klik_food', 'bln_lalu_apka',
+        'target_dry', 'target_khusus', 'target_klik_dry', 'target_klik_food', 'target_apka'
+      ];
+      const data = [headers];
+      const dates = Object.keys(masterStore).sort();
+      for (const dt of dates) {
+        const entry = getMasterEntryForDate(dt);
+        for (const r of entry.rows) {
+          data.push([
+            dt, entry.lastYearDate, entry.lastMonthDate, r.code, r.name,
+            r.lastYears.dry, r.lastYears.khusus, r.lastYears.klikDry, r.lastYears.klikFood, r.lastYears.apka,
+            r.lastMonths.dry, r.lastMonths.khusus, r.lastMonths.klikDry, r.lastMonths.klikFood, r.lastMonths.apka,
+            r.targets.dry, r.targets.khusus, r.targets.klikDry, r.targets.klikFood, r.targets.apka
+          ]);
+        }
+      }
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, 'Master');
+      XLSX.writeFile(wb, 'master_as_export.xlsx');
+    }
+
+    function parseBotSales(text) {
+      const lines = text.split(/\r?\n/);
+      let currentAM = 'DEFAULT_AM';
+      let currentBranch = 'DEFAULT_CAB';
+      let currentCategory = 'Dry';
+      const records = [];
+
+      for (let rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (/^per\s+area\s+spv$/i.test(line) || /^posrtreg/i.test(line) || /^berikut\s+data\s+detil\s+sales$/i.test(line)) {
+          continue;
+        }
+
+        const amMatch = line.match(/^AM\s*:\s*(.+)/i);
+        if (amMatch) {
+          currentAM = amMatch[1].trim().toUpperCase();
+          continue;
+        }
+
+        const branchMatch = line.match(/^Cab(?:ang)?\s*:\s*(.+)/i);
+        if (branchMatch) {
+          currentBranch = branchMatch[1].trim().toUpperCase();
+          continue;
+        }
+
+        const catMatch = line.match(/Jenis\s*Produk\s*:\s*(.+)/i);
+        if (catMatch) {
+          currentCategory = catMatch[1].trim();
+          continue;
+        }
+
+        if (/^=+$/.test(line) || /^(?:AS|AM)\s*[\|¦]/i.test(line)) continue;
+
+        if (line.includes('|') || line.includes('¦')) {
+          const parts = line.split(/[\|¦]/).map(s => s.trim());
+          const asCode = (parts[0] || '').toUpperCase();
+          if (/^[A-Z]{2,6}$/.test(asCode) && VALID_AS_CODES.has(asCode)) {
+            const spd = parseLooseNumber(parts[1] || 0);
+            const std = parseLooseNumber(parts[2] || 0);
+            const apc = parseLooseNumber(parts[3] || 0);
+            const margin = parseLooseNumber(parts[4] || 0);
+            const cleanAm = extractCleanAmName(currentAM);
+            records.push({
+              am: cleanAm,
+              amName: cleanAm,
+              branch: currentBranch,
+              scopeKey: `${currentBranch}__${cleanAm}`,
+              asCode: asCode,
+              category: currentCategory,
+              spd: spd,
+              std: std,
+              apc: apc,
+              margin: margin
+            });
+          }
+        }
+      }
+      return records;
+    }
+
+    function normalizeCategoryLabel(cat) {
+      const c = String(cat || '').toLowerCase().trim();
+      if (c === 'prodsus' || c === 'khusus' || c === 'produk khusus') return 'produk khusus';
+      return c;
+    }
+
+    function refreshAmFilterOptions(parsedRecords) {
+      const select = document.getElementById('amFilterSelect');
+      if (!select) return;
+      const prevVal = select.value || 'ALL';
+      const amSet = new Set(Object.keys(AM_AS_TABLE));
+      for (const r of parsedRecords) {
+        if (r.amName && r.amName !== 'DEFAULT_AM') amSet.add(r.amName);
+      }
+      const sortedAms = Array.from(amSet).sort();
+      select.innerHTML = '<option value="ALL">Semua AM (Tampilkan Semua AS)</option>';
+      for (const am of sortedAms) {
+        const opt = document.createElement('option');
+        opt.value = am;
+        opt.textContent = am;
+        select.appendChild(opt);
+      }
+      if (Array.from(select.options).some(o => o.value === prevVal)) {
+        select.value = prevVal;
+      } else {
+        select.value = 'ALL';
+      }
+    }
+
+    function computeSpdMapAverage(parsedRecords, selectedCats, mode, selectedAm = 'ALL') {
+      const normSelected = selectedCats.map(normalizeCategoryLabel);
+      const filtered = parsedRecords.filter(r => {
+        const catOk = normSelected.includes(normalizeCategoryLabel(r.category));
+        const amOk = (selectedAm === 'ALL') || (r.amName === selectedAm);
+        return catOk && amOk;
+      });
+      const spdByPair = {};
+      const spdByCode = {};
+
+      if (mode === 'avg_all_rows') {
+        const groupedPair = {};
+        const groupedCode = {};
+        for (const r of filtered) {
+          const pKey = `${r.amName}__${r.asCode}`;
+          if (!groupedPair[pKey]) groupedPair[pKey] = [];
+          groupedPair[pKey].push(r.spd);
+
+          if (!groupedCode[r.asCode]) groupedCode[r.asCode] = [];
+          groupedCode[r.asCode].push(r.spd);
+        }
+        for (const [pKey, vals] of Object.entries(groupedPair)) {
+          spdByPair[pKey] = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+        }
+        for (const [code, vals] of Object.entries(groupedCode)) {
+          spdByCode[code] = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+        }
+        return { spdByPair, spdByCode };
+      }
+
+      const byPairAndBranch = {};
+      const byCodeAndScope = {};
+      for (const r of filtered) {
+        const pKey = `${r.amName}__${r.asCode}`;
+        if (!byPairAndBranch[pKey]) byPairAndBranch[pKey] = {};
+        byPairAndBranch[pKey][r.branch] = (byPairAndBranch[pKey][r.branch] || 0) + r.spd;
+
+        if (!byCodeAndScope[r.asCode]) byCodeAndScope[r.asCode] = {};
+        byCodeAndScope[r.asCode][r.scopeKey] = (byCodeAndScope[r.asCode][r.scopeKey] || 0) + r.spd;
+      }
+
+      for (const [pKey, branchTotals] of Object.entries(byPairAndBranch)) {
+        const vals = Object.values(branchTotals);
+        spdByPair[pKey] = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      }
+
+      for (const [code, scopeTotals] of Object.entries(byCodeAndScope)) {
+        const vals = Object.values(scopeTotals);
+        spdByCode[code] = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      }
+
+      return { spdByPair, spdByCode };
+    }
+
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString('en-US');
+    }
+
+    function processAll() {
+      const rawText = document.getElementById('rawInput').value;
+
+      const autoSyncDate = document.getElementById('autoSyncDateFromText').checked;
+      if (autoSyncDate) {
+        const detectedIso = extractIsoDateFromText(rawText);
+        const dateInput = document.getElementById('reportDate');
+        if (detectedIso && normalizeIsoDate(dateInput.value) !== detectedIso) {
+          dateInput.value = detectedIso;
+          syncMasterToDate(detectedIso, false);
+        }
+      }
+
+      const reportDate = normalizeIsoDate(document.getElementById('reportDate').value) || getTodayIso();
+      const masterEntry = getMasterEntryForDate(reportDate);
+
+      const lastYearLabel = formatLastYearFullDate(reportDate, masterEntry.lastYearDate);
+      const lastMonthLabel = formatLastMonthFullDate(reportDate, masterEntry.lastMonthDate);
+      document.getElementById('lastYearLabel').value = lastYearLabel;
+      document.getElementById('lastMonthLabel').value = lastMonthLabel;
+
+      const timeInputVal = document.getElementById('reportTime').value.trim();
+      const reportTime = timeInputVal || getCurrentTimeHHMM();
+      const branchName = document.getElementById('branchName').value || 'CAB JOMBANG';
+      const spdCalcMode = document.getElementById('spdCalcMode').value;
+
+      let showLastYear = document.getElementById('showLastYearCol').checked;
+      let showLastMonth = document.getElementById('showLastMonthCol').checked;
+      if (!showLastYear && !showLastMonth) {
+        showLastYear = true;
+        document.getElementById('showLastYearCol').checked = true;
+      }
+
+      const checkedInputs = Array.from(document.querySelectorAll('.cat-check:checked'));
+      const selectedCats = checkedInputs.map(c => c.value);
+      const effectiveCatKeys = getEffectiveCategoryKeys(selectedCats);
+      const parsed = parseBotSales(rawText);
+
+      const statusEl = document.getElementById('parseStatus');
+      if (!rawText.trim()) {
+        statusEl.className = 'status-bar';
+        statusEl.textContent = 'Menunggu input data...';
+      } else if (parsed.length === 0) {
+        statusEl.className = 'status-bar warn';
+        statusEl.textContent = 'Teks terdeteksi, namun belum ditemukan baris AM | SPD. Pastikan format bot sesuai.';
+      } else {
+        const uniqueAMs = new Set(parsed.map(p => p.am));
+        const uniqueBranches = new Set(parsed.map(p => p.branch));
+        statusEl.className = 'status-bar ok';
+        statusEl.textContent = `Membaca ${parsed.length} baris dari ${uniqueAMs.size} AM (${uniqueBranches.size} blok cabang) — SPD dihitung AVERAGE.`;
+      }
+
+      refreshAmFilterOptions(parsed);
+      const selectedAm = document.getElementById('amFilterSelect') ? document.getElementById('amFilterSelect').value : 'ALL';
+      const { spdByPair, spdByCode } = computeSpdMapAverage(parsed, selectedCats, spdCalcMode, selectedAm);
+      const notice = document.getElementById('masterSyncNotice');
+
+      const masterByCode = {};
+      const masterByName = {};
+      for (const m of masterEntry.rows) {
+        if (!m || m.code === 'TOTAL' || String(m.name || '').toUpperCase() === 'TOTAL') continue;
+        if (m.code) masterByCode[m.code] = m;
+        if (m.name) masterByName[String(m.name).trim().toUpperCase()] = m;
+      }
+
+      const fullRoster = getAllMasterAsRoster().filter(item =>
+        selectedAm === 'ALL' || item.amName === selectedAm
+      );
+
+      const combined = fullRoster.map(item => {
+        const mRow = masterByName[item.name.toUpperCase()] || masterByCode[item.code] || {
+          code: item.code,
+          name: item.name,
+          lastYears: emptyCatObj(0),
+          lastMonths: emptyCatObj(0),
+          targets: emptyCatObj(0)
+        };
+        const metrics = getEffectiveMetricsForItem(mRow, effectiveCatKeys);
+        const spdVal = (spdByPair[item.pairKey] !== undefined)
+          ? spdByPair[item.pairKey]
+          : (spdByCode[item.code] || 0);
+
+        return {
+          amName: item.amName,
+          code: item.code,
+          name: item.name,
+          lastYear: metrics.lastYear,
+          lastMonth: metrics.lastMonth,
+          target: metrics.target,
+          spd: spdVal
+        };
+      });
+
+      const activeCatNames = selectedCats.length
+        ? selectedCats.join(' + ')
+        : 'Belum ada kategori dipilih';
+
+      const sampleInfo = combined[0]
+        ? ` | ${combined[0].code}: LY=${fmtNum(combined[0].lastYear)}, LM=${fmtNum(combined[0].lastMonth)}, TGT=${fmtNum(combined[0].target)}`
+        : '';
+
+      if (masterEntry.found) {
+        notice.className = 'status-bar ok';
+        notice.textContent = `Master aktif ${formatHeaderDate(reportDate)} (Thn Lalu: ${lastYearLabel} • Bln Lalu: ${lastMonthLabel}) • ${activeCatNames}${sampleInfo}.`;
+      } else {
+        notice.className = 'status-bar warn';
+        notice.textContent = `Belum ada data master untuk tanggal ${formatHeaderDate(reportDate)} pada file master_as.xlsx.`;
+      }
+
+      combined.forEach(row => {
+        row.growthLY = row.lastYear > 0 ? ((row.spd - row.lastYear) / row.lastYear) * 100 : 0;
+        row.growthLM = row.lastMonth > 0 ? ((row.spd - row.lastMonth) / row.lastMonth) * 100 : 0;
+        row.ach = row.target > 0 ? (row.spd / row.target) * 100 : 0;
+      });
+
+      combined.sort((a, b) => b.ach - a.ach);
+
+      const rowCount = combined.length || 1;
+      const avgLYFromRows = combined.reduce((s, r) => s + r.lastYear, 0) / rowCount;
+      const avgLMFromRows = combined.reduce((s, r) => s + r.lastMonth, 0) / rowCount;
+      const avgTgtFromRows = combined.reduce((s, r) => s + r.target, 0) / rowCount;
+      const avgSpd = combined.reduce((s, r) => s + r.spd, 0) / rowCount;
+
+      const customMetrics = masterEntry.customTotal
+        ? getEffectiveMetricsForItem(masterEntry.customTotal, effectiveCatKeys)
+        : { lastYear: 0, lastMonth: 0, target: 0 };
+
+      const totLastYear = customMetrics.lastYear > 0
+        ? customMetrics.lastYear
+        : (combined.length ? avgLYFromRows : 0);
+
+      const totLastMonth = customMetrics.lastMonth > 0
+        ? customMetrics.lastMonth
+        : (combined.length ? avgLMFromRows : 0);
+
+      const totTarget = customMetrics.target > 0
+        ? customMetrics.target
+        : (combined.length ? avgTgtFromRows : 0);
+
+      const totSpd = combined.length ? avgSpd : 0;
+      const totGrowthLY = totLastYear > 0 ? ((totSpd - totLastYear) / totLastYear) * 100 : 0;
+      const totGrowthLM = totLastMonth > 0 ? ((totSpd - totLastMonth) / totLastMonth) * 100 : 0;
+      const totAch = totTarget > 0 ? (totSpd / totTarget) * 100 : 0;
+
+      drawReportCanvas({
+        headerDate: formatHeaderDate(reportDate),
+        lastYearLabel,
+        lastMonthLabel,
+        showLastYear,
+        showLastMonth,
+        reportTime,
+        branchName,
+        activeCatLabel: activeCatNames,
+        rows: combined,
+        totals: { totLastYear, totLastMonth, totTarget, totSpd, totGrowthLY, totGrowthLM, totAch }
+      });
+
+      generateWAText({
+        headerDate: formatHeaderDate(reportDate),
+        reportTime,
+        rows: combined,
+        totals: { totTarget, totSpd, totAch }
+      });
+    }
+
+    function getAchColor(ach, minAch, maxAch) {
+      if (maxAch <= minAch) return '#a7f3d0';
+      const ratio = Math.max(0, Math.min(1, (ach - minAch) / (maxAch - minAch)));
+      let r, g, b;
+      if (ratio < 0.5) {
+        const t = ratio * 2;
+        r = Math.round(248 + (253 - 248) * t);
+        g = Math.round(113 + (224 - 113) * t);
+        b = Math.round(113 + (71 - 113) * t);
+      } else {
+        const t = (ratio - 0.5) * 2;
+        r = Math.round(253 + (110 - 253) * t);
+        g = Math.round(224 + (231 - 224) * t);
+        b = Math.round(71 + (183 - 71) * t);
+      }
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawReportCanvas({
+      headerDate, lastYearLabel, lastMonthLabel, showLastYear, showLastMonth,
+      reportTime, branchName, activeCatLabel, rows, totals
+    }) {
+      const canvas = document.getElementById('reportCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const cols = [
+        { key: 'no', w: 42, h1: 'NO', h2: 'NO' },
+        { key: 'am', w: 235, h1: 'AREA SPV', h2: 'AS' }
+      ];
+      if (showLastYear) {
+        cols.push({ key: 'ly', w: 105, h1: 'THN LALU', h2: lastYearLabel });
+      }
+      if (showLastMonth) {
+        cols.push({ key: 'lm', w: 105, h1: 'BLN LALU', h2: lastMonthLabel });
+      }
+      cols.push({ key: 'tgt', w: 105, h1: 'TARGET', h2: headerDate });
+      cols.push({ key: 'spd', w: 105, h1: 'SPD REAL\nTIME', h2: headerDate });
+      if (showLastYear) {
+        cols.push({ key: 'grw_ly', w: 92, h1: 'Growth Vs', h2: 'Thn Lalu' });
+      }
+      if (showLastMonth) {
+        cols.push({ key: 'grw_lm', w: 92, h1: 'Growth Vs', h2: 'Bln Lalu' });
+      }
+      cols.push({ key: 'ach', w: 68, h1: 'ACH', h2: '%' });
+      cols.push({ key: 'rnk', w: 66, h1: 'RANK', h2: '-' });
+
+      const totalW = cols.reduce((s, c) => s + c.w, 0);
+      const topOffset = 54;
+      const header1H = 38;
+      const header2H = 24;
+      const rowH = 25;
+      const totalH = topOffset + header1H + header2H + (rows.length + 1) * rowH + 6;
+
+      const scale = 2;
+      canvas.width = totalW * scale;
+      canvas.height = totalH * scale;
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 14px Calibri, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`REAL TIME ${headerDate} (${activeCatLabel})`, 50, 20);
+      ctx.fillText(branchName.toUpperCase(), 50, 42);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(`Jam : ${reportTime}`, totalW - 48, 42);
+      ctx.font = 'italic bold 13px Calibri, Arial, sans-serif';
+      ctx.fillText('Sort', totalW - 8, 42);
+
+      function drawCell(x, y, w, h, text, opts = {}) {
+        if (opts.bg) {
+          ctx.fillStyle = opts.bg;
+          ctx.fillRect(x, y, w, h);
+        }
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, h);
+
+        if (text !== null && text !== undefined) {
+          ctx.fillStyle = opts.color || '#000000';
+          ctx.font = `${opts.bold ? 'bold ' : ''}${opts.fontSize || 13}px Calibri, Arial, sans-serif`;
+          ctx.textBaseline = 'middle';
+          const lines = String(text).split('\n');
+          lines.forEach((ln, idx) => {
+            const ly = y + h / 2 + (idx - (lines.length - 1) / 2) * 14;
+            if (opts.align === 'left') {
+              ctx.textAlign = 'left';
+              ctx.fillText(ln, x + 6, ly);
+            } else if (opts.align === 'right') {
+              ctx.textAlign = 'right';
+              ctx.fillText(ln, x + w - 6, ly);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.fillText(ln, x + w / 2, ly);
+            }
+          });
+        }
+      }
+
+      let y = topOffset;
+      let x = 0;
+      cols.forEach(c => {
+        drawCell(x, y, c.w, header1H, c.h1, { bg: '#ffff00', bold: true, fontSize: 13 });
+        drawCell(x, y + header1H, c.w, header2H, c.h2, { bg: '#ffff00', bold: true, fontSize: 11.5 });
+        x += c.w;
+      });
+
+      y += header1H + header2H;
+
+      const achValues = rows.map(r => r.ach);
+      const minAch = Math.min(...achValues, 0);
+      const maxAch = Math.max(...achValues, 1);
+
+      rows.forEach((r, idx) => {
+        x = 0;
+        const rank = idx + 1;
+        const grwLYText = r.growthLY < 0 ? `(${Math.abs(r.growthLY).toFixed(2)})` : r.growthLY.toFixed(2);
+        const grwLYColor = r.growthLY < 0 ? '#dc2626' : '#15803d';
+        const grwLMText = r.growthLM < 0 ? `(${Math.abs(r.growthLM).toFixed(2)})` : r.growthLM.toFixed(2);
+        const grwLMColor = r.growthLM < 0 ? '#dc2626' : '#15803d';
+        const achBg = getAchColor(r.ach, minAch, maxAch);
+
+        cols.forEach(c => {
+          if (c.key === 'no') {
+            drawCell(x, y, c.w, rowH, rank, { bold: true });
+          } else if (c.key === 'am') {
+            drawCell(x, y, c.w, rowH, r.name, { align: 'left', fontSize: 12.5 });
+          } else if (c.key === 'ly') {
+            drawCell(x, y, c.w, rowH, fmtNum(r.lastYear), { align: 'right' });
+          } else if (c.key === 'lm') {
+            drawCell(x, y, c.w, rowH, fmtNum(r.lastMonth), { align: 'right' });
+          } else if (c.key === 'tgt') {
+            drawCell(x, y, c.w, rowH, fmtNum(r.target), { align: 'right' });
+          } else if (c.key === 'spd') {
+            drawCell(x, y, c.w, rowH, fmtNum(r.spd), { align: 'right' });
+          } else if (c.key === 'grw_ly') {
+            drawCell(x, y, c.w, rowH, grwLYText, { align: 'right', color: grwLYColor });
+          } else if (c.key === 'grw_lm') {
+            drawCell(x, y, c.w, rowH, grwLMText, { align: 'right', color: grwLMColor });
+          } else if (c.key === 'ach') {
+            drawCell(x, y, c.w, rowH, r.ach.toFixed(2), { bg: achBg });
+          } else if (c.key === 'rnk') {
+            drawCell(x, y, c.w, rowH, null);
+            const circleColor = rank <= 5 ? '#5b8a72' : (rank <= 10 ? '#d4b483' : '#c85a32');
+            ctx.beginPath();
+            ctx.arc(x + 16, y + rowH / 2, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = circleColor;
+            ctx.fill();
+            ctx.strokeStyle = '#555555';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 13px Calibri, Arial, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(String(rank), x + c.w - 10, y + rowH / 2);
+          }
+          x += c.w;
+        });
+
+        y += rowH;
+      });
+
+      x = 0;
+      const totGrwLYText = totals.totGrowthLY < 0 ? `(${Math.abs(totals.totGrowthLY).toFixed(2)})` : totals.totGrowthLY.toFixed(2);
+      const totGrwLYColor = totals.totGrowthLY < 0 ? '#dc2626' : '#15803d';
+      const totGrwLMText = totals.totGrowthLM < 0 ? `(${Math.abs(totals.totGrowthLM).toFixed(2)})` : totals.totGrowthLM.toFixed(2);
+      const totGrwLMColor = totals.totGrowthLM < 0 ? '#dc2626' : '#15803d';
+
+      const mergedLabelW = cols[0].w + cols[1].w;
+      drawCell(x, y, mergedLabelW, rowH, 'TOTAL', { bg: '#ffff00', bold: true });
+      x += mergedLabelW;
+
+      for (let i = 2; i < cols.length; i++) {
+        const c = cols[i];
+        if (c.key === 'ly') {
+          drawCell(x, y, c.w, rowH, fmtNum(totals.totLastYear), { bg: '#ffff00', bold: true, align: 'right' });
+        } else if (c.key === 'lm') {
+          drawCell(x, y, c.w, rowH, fmtNum(totals.totLastMonth), { bg: '#ffff00', bold: true, align: 'right' });
+        } else if (c.key === 'tgt') {
+          drawCell(x, y, c.w, rowH, fmtNum(totals.totTarget), { bg: '#ffff00', bold: true, align: 'right' });
+        } else if (c.key === 'spd') {
+          drawCell(x, y, c.w, rowH, fmtNum(totals.totSpd), { bg: '#ffff00', bold: true, align: 'right' });
+        } else if (c.key === 'grw_ly') {
+          drawCell(x, y, c.w, rowH, totGrwLYText, { bg: '#ffff00', bold: true, align: 'right', color: totGrwLYColor });
+        } else if (c.key === 'grw_lm') {
+          drawCell(x, y, c.w, rowH, totGrwLMText, { bg: '#ffff00', bold: true, align: 'right', color: totGrwLMColor });
+        } else if (c.key === 'ach') {
+          drawCell(x, y, c.w, rowH, totals.totAch.toFixed(2), { bg: '#ffff00', bold: true });
+        } else if (c.key === 'rnk') {
+          drawCell(x, y, c.w, rowH, '', { bg: '#ffff00', bold: true });
+        }
+        x += c.w;
+      }
+    }
+
+    function generateWAText({ headerDate, reportTime, rows, totals }) {
+      const top3 = rows.slice(0, 3);
+      const bot3 = rows.length >= 3 ? rows.slice(-3) : [...rows];
+
+      const tgtJt = (totals.totTarget / 1000000).toFixed(2);
+      const spdJt = (totals.totSpd / 1000000).toFixed(2);
+      const achPct = totals.totAch.toFixed(2);
+
+      const lines = [
+        `Real Time ${headerDate}`,
+        `Cab Jombang - Jam : ${reportTime}`,
+        ``,
+        `3 AS Tertinggi :`,
+        `1.${top3[0] ? top3[0].name : '-'}`,
+        `2.${top3[1] ? top3[1].name : '-'}`,
+        `3.${top3[2] ? top3[2].name : '-'}`,
+        ``,
+        `3 AS Terbawah :`,
+        `1.${bot3[0] ? bot3[0].name : '-'}`,
+        `2.${bot3[1] ? bot3[1].name : '-'}`,
+        `3.${bot3[2] ? bot3[2].name : '-'}`,
+        ``,
+        ``,
+        `Target :\t ${tgtJt} \tJt`,
+        `Spd :\t ${spdJt} \tJt`,
+        `Ach :\t${achPct} \t%`
+      ];
+
+      document.getElementById('waOutput').value = lines.join('\n');
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        document.getElementById('rawInput').value = evt.target.result;
+        processAll();
+      };
+      reader.readAsText(file);
+    });
+
+    ['input', 'paste', 'keyup'].forEach(evtName => {
+      document.getElementById('rawInput').addEventListener(evtName, () => {
+        setTimeout(processAll, 10);
+      });
+    });
+
+    function onReportDateChange() {
+      const rawVal = document.getElementById('reportDate').value;
+      const d = normalizeIsoDate(rawVal) || getTodayIso();
+      syncMasterToDate(d, false);
+      processAll();
+    }
+
+    function onMasterHistoryDatesEdit() {
+      const d = normalizeIsoDate(document.getElementById('masterDatePicker').value) || getTodayIso();
+      const refLY = normalizeIsoDate(document.getElementById('masterLastYearDate').value) || defaultLastYearIso(d);
+      const refLM = normalizeIsoDate(document.getElementById('masterLastMonthDate').value) || defaultLastMonthIso(d);
+
+      document.getElementById('lastYearLabel').value = formatLastYearFullDate(d, refLY);
+      document.getElementById('lastMonthLabel').value = formatLastMonthFullDate(d, refLM);
+
+      if (masterStore[d]) {
+        masterStore[d].lastYearDate = refLY;
+        masterStore[d].lastMonthDate = refLM;
+        saveStore();
+      }
+      processAll();
+    }
+
+    function downloadCanvasPNG() {
+      const canvas = document.getElementById('reportCanvas');
+      const d = normalizeIsoDate(document.getElementById('reportDate').value) || 'laporan';
+      const link = document.createElement('a');
+      link.download = `RealTime_AS_Jombang_${d}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function showCopyFeedback(msg, isOk = true) {
+      const el = document.getElementById('copyFeedback');
+      el.style.display = 'block';
+      el.className = 'status-bar ' + (isOk ? 'ok' : 'warn');
+      el.textContent = msg;
+    }
+
+    async function copyCanvasImage() {
+      const canvas = document.getElementById('reportCanvas');
+      try {
+        canvas.toBlob(async blob => {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showCopyFeedback('Gambar tabel berhasil disalin! Silakan langsung Paste (Ctrl+V) di WhatsApp.');
+        });
+      } catch (err) {
+        showCopyFeedback('Browser memblokir salin gambar langsung. Silakan gunakan tombol "Download JPG".', false);
+      }
+    }
+
+    function copyWAText() {
+      const ta = document.getElementById('waOutput');
+      ta.select();
+      navigator.clipboard.writeText(ta.value).then(() => {
+        showCopyFeedback('Ketikan berhasil disalin! Silakan Paste (Ctrl+V) di WhatsApp.');
+      });
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (tabId === 'tab-master') {
+        const currentReportDate = normalizeIsoDate(document.getElementById('reportDate').value) || getTodayIso();
+        syncMasterToDate(currentReportDate, false);
+      }
+    }
+
+    function renderSavedDateChips(activeDate) {
+      const container = document.getElementById('savedDatesList');
+      const select = document.getElementById('copyFromDateSelect');
+      const dates = Object.keys(masterStore).sort();
+
+      container.innerHTML = '<span style="font-size:12px;font-weight:700;color:#475569;">Tanggal Tersimpan:</span>';
+      select.innerHTML = '';
+
+      dates.forEach(d => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'date-chip' + (d === activeDate ? ' active' : '');
+        chip.textContent = d;
+        chip.onclick = () => syncMasterToDate(d, true);
+        container.appendChild(chip);
+
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        select.appendChild(opt);
+      });
+    }
+
+    function syncMasterToDate(isoDate, alsoUpdateReportDate = false) {
+      const norm = normalizeIsoDate(isoDate) || getTodayIso();
+      const entry = getMasterEntryForDate(norm);
+
+      document.getElementById('masterDatePicker').value = norm;
+      document.getElementById('masterLastYearDate').value = entry.lastYearDate;
+      document.getElementById('masterLastMonthDate').value = entry.lastMonthDate;
+
+      const tbody = document.getElementById('masterTableBody');
+      tbody.innerHTML = '';
+
+      entry.rows.forEach((r, i) => appendMasterRowDOM(i + 1, r));
+      recalcMasterTotals(entry.customTotal);
+      renderSavedDateChips(norm);
+
+      if (alsoUpdateReportDate) {
+        document.getElementById('reportDate').value = norm;
+        document.getElementById('lastYearLabel').value = formatLastYearFullDate(norm, entry.lastYearDate);
+        document.getElementById('lastMonthLabel').value = formatLastMonthFullDate(norm, entry.lastMonthDate);
+        processAll();
+      }
+    }
+
+    function appendMasterRowDOM(no, rowData) {
+      const norm = normalizeMasterRow(rowData);
+      const ly = norm.lastYears;
+      const lm = norm.lastMonths;
+      const t = norm.targets;
+      const tbody = document.getElementById('masterTableBody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="text-align:center;font-weight:700;">${no}</td>
+        <td><input type="text" class="m-code" value="${norm.code}" style="text-transform:uppercase;font-weight:700;" /></td>
+        <td><input type="text" class="m-name" value="${norm.name}" /></td>
+        <td><input type="number" class="m-ly-dry num-input" value="${ly.dry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-ly-khusus num-input" value="${ly.khusus}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-ly-klikdry num-input" value="${ly.klikDry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-ly-klikfood num-input" value="${ly.klikFood}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-ly-apka num-input" value="${ly.apka}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-lm-dry num-input" value="${lm.dry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-lm-khusus num-input" value="${lm.khusus}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-lm-klikdry num-input" value="${lm.klikDry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-lm-klikfood num-input" value="${lm.klikFood}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-lm-apka num-input" value="${lm.apka}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-tgt-dry num-input" value="${t.dry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-tgt-khusus num-input" value="${t.khusus}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-tgt-klikdry num-input" value="${t.klikDry}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-tgt-klikfood num-input" value="${t.klikFood}" oninput="recalcMasterTotals()" /></td>
+        <td><input type="number" class="m-tgt-apka num-input" value="${t.apka}" oninput="recalcMasterTotals()" /></td>
+        <td style="text-align:center;"><button type="button" class="btn-danger" style="padding:4px 7px;" onclick="this.closest('tr').remove();recalcMasterTotals();">X</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function addMasterRow() {
+      const count = document.querySelectorAll('#masterTableBody tr').length;
+      appendMasterRowDOM(count + 1, {
+        code: '', name: '',
+        lastYears: emptyCatObj(0),
+        lastMonths: emptyCatObj(0),
+        targets: emptyCatObj(0)
+      });
+    }
+
+    function recalcMasterTotals(customTotalOverride = null) {
+      const sums = {
+        ly: emptyCatObj(0),
+        lm: emptyCatObj(0),
+        tgt: emptyCatObj(0)
+      };
+      const trs = document.querySelectorAll('#masterTableBody tr');
+      trs.forEach((tr, idx) => {
+        tr.children[0].textContent = idx + 1;
+        sums.ly.dry += parseFloat(tr.querySelector('.m-ly-dry').value) || 0;
+        sums.ly.khusus += parseFloat(tr.querySelector('.m-ly-khusus').value) || 0;
+        sums.ly.klikDry += parseFloat(tr.querySelector('.m-ly-klikdry').value) || 0;
+        sums.ly.klikFood += parseFloat(tr.querySelector('.m-ly-klikfood').value) || 0;
+        sums.ly.apka += parseFloat(tr.querySelector('.m-ly-apka').value) || 0;
+
+        sums.lm.dry += parseFloat(tr.querySelector('.m-lm-dry').value) || 0;
+        sums.lm.khusus += parseFloat(tr.querySelector('.m-lm-khusus').value) || 0;
+        sums.lm.klikDry += parseFloat(tr.querySelector('.m-lm-klikdry').value) || 0;
+        sums.lm.klikFood += parseFloat(tr.querySelector('.m-lm-klikfood').value) || 0;
+        sums.lm.apka += parseFloat(tr.querySelector('.m-lm-apka').value) || 0;
+
+        sums.tgt.dry += parseFloat(tr.querySelector('.m-tgt-dry').value) || 0;
+        sums.tgt.khusus += parseFloat(tr.querySelector('.m-tgt-khusus').value) || 0;
+        sums.tgt.klikDry += parseFloat(tr.querySelector('.m-tgt-klikdry').value) || 0;
+        sums.tgt.klikFood += parseFloat(tr.querySelector('.m-tgt-klikfood').value) || 0;
+        sums.tgt.apka += parseFloat(tr.querySelector('.m-tgt-apka').value) || 0;
+      });
+      const count = trs.length || 1;
+      const ct = customTotalOverride ? normalizeMasterRow(customTotalOverride) : null;
+
+      const pickFooter = (ctObj, sumObj, k) => {
+        if (ctObj && ctObj[k] > 0) return ctObj[k];
+        return trs.length ? sumObj[k] / count : 0;
+      };
+
+      document.getElementById('mTotLYDry').textContent = fmtNum(pickFooter(ct && ct.lastYears, sums.ly, 'dry'));
+      document.getElementById('mTotLYKhusus').textContent = fmtNum(pickFooter(ct && ct.lastYears, sums.ly, 'khusus'));
+      document.getElementById('mTotLYKlikDry').textContent = fmtNum(pickFooter(ct && ct.lastYears, sums.ly, 'klikDry'));
+      document.getElementById('mTotLYKlikFood').textContent = fmtNum(pickFooter(ct && ct.lastYears, sums.ly, 'klikFood'));
+      document.getElementById('mTotLYApka').textContent = fmtNum(pickFooter(ct && ct.lastYears, sums.ly, 'apka'));
+
+      document.getElementById('mTotLMDry').textContent = fmtNum(pickFooter(ct && ct.lastMonths, sums.lm, 'dry'));
+      document.getElementById('mTotLMKhusus').textContent = fmtNum(pickFooter(ct && ct.lastMonths, sums.lm, 'khusus'));
+      document.getElementById('mTotLMKlikDry').textContent = fmtNum(pickFooter(ct && ct.lastMonths, sums.lm, 'klikDry'));
+      document.getElementById('mTotLMKlikFood').textContent = fmtNum(pickFooter(ct && ct.lastMonths, sums.lm, 'klikFood'));
+      document.getElementById('mTotLMApka').textContent = fmtNum(pickFooter(ct && ct.lastMonths, sums.lm, 'apka'));
+
+      document.getElementById('mTotTgtDry').textContent = fmtNum(pickFooter(ct && ct.targets, sums.tgt, 'dry'));
+      document.getElementById('mTotTgtKhusus').textContent = fmtNum(pickFooter(ct && ct.targets, sums.tgt, 'khusus'));
+      document.getElementById('mTotTgtKlikDry').textContent = fmtNum(pickFooter(ct && ct.targets, sums.tgt, 'klikDry'));
+      document.getElementById('mTotTgtKlikFood').textContent = fmtNum(pickFooter(ct && ct.targets, sums.tgt, 'klikFood'));
+      document.getElementById('mTotTgtApka').textContent = fmtNum(pickFooter(ct && ct.targets, sums.tgt, 'apka'));
+    }
+
+    function saveCurrentMaster() {
+      const d = normalizeIsoDate(document.getElementById('masterDatePicker').value);
+      if (!d) return alert('Pilih tanggal terlebih dahulu!');
+      const refLY = normalizeIsoDate(document.getElementById('masterLastYearDate').value) || defaultLastYearIso(d);
+      const refLM = normalizeIsoDate(document.getElementById('masterLastMonthDate').value) || defaultLastMonthIso(d);
+
+      const rows = [];
+      let customTotal = null;
+
+      document.querySelectorAll('#masterTableBody tr').forEach(tr => {
+        const code = tr.querySelector('.m-code').value.trim().toUpperCase();
+        const name = tr.querySelector('.m-name').value.trim();
+
+        const lastYears = {
+          dry: parseFloat(tr.querySelector('.m-ly-dry').value) || 0,
+          khusus: parseFloat(tr.querySelector('.m-ly-khusus').value) || 0,
+          klikDry: parseFloat(tr.querySelector('.m-ly-klikdry').value) || 0,
+          klikFood: parseFloat(tr.querySelector('.m-ly-klikfood').value) || 0,
+          apka: parseFloat(tr.querySelector('.m-ly-apka').value) || 0
+        };
+
+        const lastMonths = {
+          dry: parseFloat(tr.querySelector('.m-lm-dry').value) || 0,
+          khusus: parseFloat(tr.querySelector('.m-lm-khusus').value) || 0,
+          klikDry: parseFloat(tr.querySelector('.m-lm-klikdry').value) || 0,
+          klikFood: parseFloat(tr.querySelector('.m-lm-klikfood').value) || 0,
+          apka: parseFloat(tr.querySelector('.m-lm-apka').value) || 0
+        };
+
+        const targets = {
+          dry: parseFloat(tr.querySelector('.m-tgt-dry').value) || 0,
+          khusus: parseFloat(tr.querySelector('.m-tgt-khusus').value) || 0,
+          klikDry: parseFloat(tr.querySelector('.m-tgt-klikdry').value) || 0,
+          klikFood: parseFloat(tr.querySelector('.m-tgt-klikfood').value) || 0,
+          apka: parseFloat(tr.querySelector('.m-tgt-apka').value) || 0
+        };
+
+        const item = { code: code || name, name: name || code, lastYears, lastMonths, targets };
+        if (code === 'TOTAL' || name.toUpperCase() === 'TOTAL') {
+          customTotal = item;
+        } else if (code || name) {
+          rows.push(item);
+        }
+      });
+
+      masterStore[d] = { lastYearDate: refLY, lastMonthDate: refLM, rows, customTotal };
+      saveStore();
+      renderSavedDateChips(d);
+
+      document.getElementById('reportDate').value = d;
+      document.getElementById('lastYearLabel').value = formatLastYearFullDate(d, refLY);
+      document.getElementById('lastMonthLabel').value = formatLastMonthFullDate(d, refLM);
+      processAll();
+      alert(`Master Target & History tanggal ${d} disimpan dan langsung terhubung ke laporan!`);
+    }
+
+    function shiftMasterDate(deltaDays) {
+      const cur = normalizeIsoDate(document.getElementById('masterDatePicker').value) || getTodayIso();
+      const dt = new Date(cur + 'T00:00:00');
+      dt.setDate(dt.getDate() + deltaDays);
+      const nextIso = dt.toISOString().slice(0, 10);
+      syncMasterToDate(nextIso, true);
+    }
+
+    function copyFromAnotherDate() {
+      const srcDate = document.getElementById('copyFromDateSelect').value;
+      const targetDate = normalizeIsoDate(document.getElementById('masterDatePicker').value);
+      if (!srcDate || !masterStore[srcDate]) return;
+      const entry = getMasterEntryForDate(srcDate);
+      const tbody = document.getElementById('masterTableBody');
+      tbody.innerHTML = '';
+      entry.rows.forEach((r, i) => appendMasterRowDOM(i + 1, r));
+      recalcMasterTotals(entry.customTotal);
+      alert(`Data berhasil disalin dari ${srcDate} ke form ${targetDate}. Klik "Simpan Perubahan" untuk menyimpan.`);
+    }
+
+    initStorage();
+    const initialDate = getTodayIso();
+    const initialEntry = getMasterEntryForDate(initialDate);
+    document.getElementById('reportDate').value = initialDate;
+    document.getElementById('lastYearLabel').value = formatLastYearFullDate(initialDate, initialEntry.lastYearDate);
+    document.getElementById('lastMonthLabel').value = formatLastMonthFullDate(initialDate, initialEntry.lastMonthDate);
+    document.getElementById('reportTime').value = getCurrentTimeHHMM();
+    document.getElementById('rawInput').value = '';
+    syncMasterToDate(initialDate, false);
+    processAll();
+    loadRemoteMasterFile(false);
+  </script>
+</body>
+</html>
