@@ -1992,7 +1992,7 @@
             drawCell(x, y, c.w, rowH, r.ach.toFixed(2), { bg: achBg });
           } else if (c.key === 'rnk') {
             drawCell(x, y, c.w, rowH, null);
-            const circleColor = rank <= 5 ? '#5b8a72' : (rank <= 10 ? '#d4b483' : '#c85a32');
+            const circleColor = rank <= 10 ? '#5b8a72' : (rank <= 30 ? '#d4b483' : '#c85a32');
             ctx.beginPath();
             ctx.arc(x + 16, y + rowH / 2, 7.5, 0, Math.PI * 2);
             ctx.fillStyle = circleColor;
